@@ -59,7 +59,8 @@ class _EditScreenState extends State<EditScreen> {
   void initState() {
     super.initState();
     final nextHour = DateTime.now().add(const Duration(hours: 1));
-    var r = widget.reminder ??
+    var r =
+        widget.reminder ??
         Reminder(
           startDate: dateOnly(nextHour),
           hour: nextHour.hour,
@@ -91,8 +92,7 @@ class _EditScreenState extends State<EditScreen> {
     var date = dateOnly(now);
     // One-time templates default to tomorrow; others start today unless that time has passed.
     // ("Many times a day" stays on today: the next slot later today is used.)
-    if (t.repeat.type == 'once' ||
-        (t.repeat.type != 'hourly' && DateTime(now.year, now.month, now.day, t.hour, t.minute).isBefore(now))) {
+    if (t.repeat.type == 'once' || (t.repeat.type != 'hourly' && DateTime(now.year, now.month, now.day, t.hour, t.minute).isBefore(now))) {
       date = date.add(const Duration(days: 1));
     }
     selectedTemplate = t;
@@ -157,9 +157,7 @@ class _EditScreenState extends State<EditScreen> {
   }
 
   Future<void> _pickSound() async {
-    final picked = await Navigator.of(context).push<SoundOption>(
-      MaterialPageRoute(builder: (_) => SoundPickerScreen(selectedUri: draft.soundUri)),
-    );
+    final picked = await Navigator.of(context).push<SoundOption>(MaterialPageRoute(builder: (_) => SoundPickerScreen(selectedUri: draft.soundUri)));
     if (picked != null) _update(draft.copyWith(soundUri: picked.uri, soundName: picked.title));
   }
 
@@ -179,38 +177,42 @@ class _EditScreenState extends State<EditScreen> {
       builder: (c) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Padding(
-              padding: EdgeInsets.fromLTRB(8, 0, 8, 16),
-              child: Text('Choose a picture', style: TextStyle(fontSize: 17.5, fontWeight: FontWeight.w600)),
-            ),
-            GridView.count(
-              crossAxisCount: 4,
-              shrinkWrap: true,
-              mainAxisSpacing: 8,
-              childAspectRatio: 0.9,
-              children: [
-                for (final cat in categories)
-                  InkWell(
-                    borderRadius: BorderRadius.circular(16),
-                    onTap: () => Navigator.pop(c, cat.key),
-                    child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                      Container(
-                        width: 58,
-                        height: 58,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: cat.key == draft.category ? cat.color : cat.color.withValues(alpha: 0.15),
-                        ),
-                        child: Icon(cat.icon, size: 30, color: cat.key == draft.category ? Colors.white : cat.color),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Padding(
+                padding: EdgeInsets.fromLTRB(8, 0, 8, 16),
+                child: Text('Choose a picture', style: TextStyle(fontSize: 17.5, fontWeight: FontWeight.w600)),
+              ),
+              GridView.count(
+                crossAxisCount: 4,
+                shrinkWrap: true,
+                mainAxisSpacing: 8,
+                childAspectRatio: 0.9,
+                children: [
+                  for (final cat in categories)
+                    InkWell(
+                      borderRadius: BorderRadius.circular(16),
+                      onTap: () => Navigator.pop(c, cat.key),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Container(
+                            width: 58,
+                            height: 58,
+                            decoration: BoxDecoration(shape: BoxShape.circle, color: cat.key == draft.category ? cat.color : cat.color.withValues(alpha: 0.15)),
+                            child: Icon(cat.icon, size: 30, color: cat.key == draft.category ? Colors.white : cat.color),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(cat.label, style: const TextStyle(fontSize: 13)),
+                        ],
                       ),
-                      const SizedBox(height: 6),
-                      Text(cat.label, style: const TextStyle(fontSize: 13)),
-                    ]),
-                  ),
-              ],
-            ),
-          ]),
+                    ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -223,118 +225,149 @@ class _EditScreenState extends State<EditScreen> {
     final result = await showModalBottomSheet<RepeatRule>(
       context: context,
       isScrollControlled: true,
-      builder: (c) => StatefulBuilder(builder: (c, setSheet) {
-        void set(RepeatRule r) => setSheet(() => rule = r);
-        Widget chips(List<(int, String)> opts) => Container(
-              alignment: Alignment.centerLeft,
-              padding: const EdgeInsets.fromLTRB(70, 0, 20, 8),
-              child: Wrap(spacing: 8, runSpacing: 8, children: [
+      builder: (c) => StatefulBuilder(
+        builder: (c, setSheet) {
+          void set(RepeatRule r) => setSheet(() => rule = r);
+          Widget chips(List<(int, String)> opts) => Container(
+            alignment: Alignment.centerLeft,
+            padding: const EdgeInsets.fromLTRB(70, 0, 20, 8),
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
                 for (final (n, label) in opts)
                   ChoiceChip(
                     label: Text(label),
                     selected: rule.interval == n,
                     onSelected: (_) => set(rule.copyWith(interval: n)),
                   ),
-              ]),
-            );
-        return ConstrainedBox(
-          constraints: BoxConstraints(maxHeight: MediaQuery.of(c).size.height * 0.85),
-          child: SafeArea(
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              const Padding(
-                padding: EdgeInsets.fromLTRB(24, 0, 24, 8),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text('Repeat', style: TextStyle(fontSize: 17.5, fontWeight: FontWeight.w600)),
-                ),
-              ),
-              Flexible(
-                child: SingleChildScrollView(
-                  child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    for (final (type, label) in _repeatChoices) ...[
-                      RadioRow(label: label, selected: rule.type == type, onTap: () => set(_switchType(rule, type))),
-                      if (rule.type == type) ...switch (type) {
-                        'daily' => [chips(const [(1, 'Every day'), (2, 'Every 2 days'), (3, 'Every 3 days')])],
-                        'weekly' => [
-                            Padding(
-                              padding: const EdgeInsets.fromLTRB(70, 4, 24, 8),
-                              child: DayPicker(
-                                selected: rule.weekdays.toSet(),
-                                onToggle: (d) {
-                                  final s = rule.weekdays.toSet();
-                                  if (!s.remove(d)) s.add(d);
-                                  if (s.isNotEmpty) set(rule.copyWith(weekdays: s.toList()..sort()));
-                                },
-                              ),
-                            ),
-                            Container(
-                              alignment: Alignment.centerLeft,
-                              padding: const EdgeInsets.fromLTRB(70, 0, 20, 8),
-                              child: Wrap(spacing: 8, children: [
-                                ActionChip(label: const Text('Mon – Fri'), onPressed: () => set(rule.copyWith(weekdays: [1, 2, 3, 4, 5]))),
-                                ActionChip(label: const Text('Sat & Sun'), onPressed: () => set(rule.copyWith(weekdays: [6, 7]))),
-                              ]),
+              ],
+            ),
+          );
+          return ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: MediaQuery.of(c).size.height * 0.85),
+            child: SafeArea(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Padding(
+                    padding: EdgeInsets.fromLTRB(24, 0, 24, 8),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text('Repeat', style: TextStyle(fontSize: 17.5, fontWeight: FontWeight.w600)),
+                    ),
+                  ),
+                  Flexible(
+                    child: SingleChildScrollView(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          for (final (type, label) in _repeatChoices) ...[
+                            RadioRow(label: label, selected: rule.type == type, onTap: () => set(_switchType(rule, type))),
+                            if (rule.type == type)
+                              ...switch (type) {
+                                'daily' => [
+                                  chips(const [(1, 'Every day'), (2, 'Every 2 days'), (3, 'Every 3 days')]),
+                                ],
+                                'weekly' => [
+                                  Padding(
+                                    padding: const EdgeInsets.fromLTRB(70, 4, 24, 8),
+                                    child: DayPicker(
+                                      selected: rule.weekdays.toSet(),
+                                      onToggle: (d) {
+                                        final s = rule.weekdays.toSet();
+                                        if (!s.remove(d)) s.add(d);
+                                        if (s.isNotEmpty) set(rule.copyWith(weekdays: s.toList()..sort()));
+                                      },
+                                    ),
+                                  ),
+                                  Container(
+                                    alignment: Alignment.centerLeft,
+                                    padding: const EdgeInsets.fromLTRB(70, 0, 20, 8),
+                                    child: Wrap(
+                                      spacing: 8,
+                                      children: [
+                                        ActionChip(
+                                          label: const Text('Mon – Fri'),
+                                          onPressed: () => set(rule.copyWith(weekdays: [1, 2, 3, 4, 5])),
+                                        ),
+                                        ActionChip(
+                                          label: const Text('Sat & Sun'),
+                                          onPressed: () => set(rule.copyWith(weekdays: [6, 7])),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                                'monthly' => [
+                                  chips(const [
+                                    (1, 'Every month'),
+                                    (2, 'Every 2 months'),
+                                    (3, 'Every 3 months'),
+                                    (6, 'Every 6 months'),
+                                    (12, 'Every 12 months'),
+                                  ]),
+                                  Padding(
+                                    padding: const EdgeInsets.fromLTRB(70, 0, 20, 8),
+                                    child: Text(
+                                      'On the ${ordinal(draft.startDate.day)} of the month',
+                                      style: TextStyle(fontSize: 13.5, color: Theme.of(c).colorScheme.onSurfaceVariant),
+                                    ),
+                                  ),
+                                ],
+                                'hourly' => [
+                                  Padding(
+                                    padding: const EdgeInsets.fromLTRB(70, 0, 20, 6),
+                                    child: Text('Remind me every', style: TextStyle(fontSize: 13.5, color: Theme.of(c).colorScheme.onSurfaceVariant)),
+                                  ),
+                                  chips(const [(30, '30 min'), (60, '1 hour'), (120, '2 hours'), (180, '3 hours'), (240, '4 hours')]),
+                                ],
+                                _ => const <Widget>[],
+                              },
+                          ],
+                          if (rule.type != 'once') ...[
+                            const Divider(),
+                            OptionRow(
+                              icon: Icons.event_busy_rounded,
+                              title: 'Stop repeating',
+                              value: rule.endDate == null ? 'Never' : 'After ${DateFormat('d MMM y').format(rule.endDate!)}',
+                              trailing: rule.endDate == null
+                                  ? null
+                                  : IconButton(
+                                      tooltip: 'Never stop',
+                                      onPressed: () => set(rule.copyWith(endDate: () => null)),
+                                      icon: const Icon(Icons.close_rounded),
+                                    ),
+                              onTap: () async {
+                                final now = DateTime.now();
+                                final d = await showDatePicker(
+                                  context: c,
+                                  initialDate: rule.endDate ?? draft.startDate.add(const Duration(days: 30)),
+                                  firstDate: DateTime(now.year - 5),
+                                  lastDate: DateTime(now.year + 30),
+                                  helpText: 'Stop repeating after',
+                                );
+                                if (d != null) set(rule.copyWith(endDate: () => d));
+                              },
                             ),
                           ],
-                        'monthly' => [
-                            chips(const [(1, 'Every month'), (2, 'Every 2 months'), (3, 'Every 3 months'), (6, 'Every 6 months'), (12, 'Every 12 months')]),
-                            Padding(
-                              padding: const EdgeInsets.fromLTRB(70, 0, 20, 8),
-                              child: Text('On the ${ordinal(draft.startDate.day)} of the month',
-                                  style: TextStyle(fontSize: 13.5, color: Theme.of(c).colorScheme.onSurfaceVariant)),
-                            ),
-                          ],
-                        'hourly' => [
-                            Padding(
-                              padding: const EdgeInsets.fromLTRB(70, 0, 20, 6),
-                              child: Text('Remind me every',
-                                  style: TextStyle(fontSize: 13.5, color: Theme.of(c).colorScheme.onSurfaceVariant)),
-                            ),
-                            chips(const [(30, '30 min'), (60, '1 hour'), (120, '2 hours'), (180, '3 hours'), (240, '4 hours')]),
-                          ],
-                        _ => const <Widget>[],
-                      },
-                    ],
-                    if (rule.type != 'once') ...[
-                      const Divider(),
-                      OptionRow(
-                        icon: Icons.event_busy_rounded,
-                        title: 'Stop repeating',
-                        value: rule.endDate == null ? 'Never' : 'After ${DateFormat('d MMM y').format(rule.endDate!)}',
-                        trailing: rule.endDate == null
-                            ? null
-                            : IconButton(
-                                tooltip: 'Never stop',
-                                onPressed: () => set(rule.copyWith(endDate: () => null)),
-                                icon: const Icon(Icons.close_rounded),
-                              ),
-                        onTap: () async {
-                          final now = DateTime.now();
-                          final d = await showDatePicker(
-                            context: c,
-                            initialDate: rule.endDate ?? draft.startDate.add(const Duration(days: 30)),
-                            firstDate: DateTime(now.year - 5),
-                            lastDate: DateTime(now.year + 30),
-                            helpText: 'Stop repeating after',
-                          );
-                          if (d != null) set(rule.copyWith(endDate: () => d));
-                        },
+                        ],
                       ),
-                    ],
-                  ]),
-                ),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: FilledButton(onPressed: () => Navigator.pop(c, rule), child: const Text('Done')),
+                    ),
+                  ),
+                ],
               ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-                child: SizedBox(
-                  width: double.infinity,
-                  child: FilledButton(onPressed: () => Navigator.pop(c, rule), child: const Text('Done')),
-                ),
-              ),
-            ]),
-          ),
-        );
-      }),
+            ),
+          );
+        },
+      ),
     );
     if (result != null) _update(draft.copyWith(repeat: result));
   }
@@ -378,10 +411,9 @@ class _EditScreenState extends State<EditScreen> {
       navigator.pop();
       final next = saved.nextAlert;
       messenger.clearSnackBars();
-      messenger.showSnackBar(SnackBar(
-        content: Text(next != null ? 'Saved ✓  It will ring ${fmtRelative(next)}.' : 'Saved ✓',
-            style: const TextStyle(fontSize: 14.5)),
-      ));
+      messenger.showSnackBar(
+        SnackBar(content: Text(next != null ? 'Saved ✓  It will ring ${fmtRelative(next)}.' : 'Saved ✓', style: const TextStyle(fontSize: 14.5))),
+      );
     } catch (e) {
       setState(() => saving = false);
       _problem('Could not save. Please try again.');
@@ -389,12 +421,12 @@ class _EditScreenState extends State<EditScreen> {
   }
 
   void _problem(String text) => showDialog<void>(
-        context: context,
-        builder: (c) => AlertDialog(
-          content: Text(text, style: const TextStyle(fontSize: 15)),
-          actions: [TextButton(onPressed: () => Navigator.pop(c), child: const Text('OK'))],
-        ),
-      );
+    context: context,
+    builder: (c) => AlertDialog(
+      content: Text(text, style: const TextStyle(fontSize: 15)),
+      actions: [TextButton(onPressed: () => Navigator.pop(c), child: const Text('OK'))],
+    ),
+  );
 
   Future<void> _delete() async {
     if (await confirmDelete(context, draft)) {
@@ -424,10 +456,7 @@ class _EditScreenState extends State<EditScreen> {
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
-          child: FilledButton(
-            onPressed: saving ? null : _save,
-            child: const Text('Save'),
-          ),
+          child: FilledButton(onPressed: saving ? null : _save, child: const Text('Save')),
         ),
       ),
       body: ListView(
@@ -436,65 +465,75 @@ class _EditScreenState extends State<EditScreen> {
           // Picture + name
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
-            child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-              Semantics(
-                button: true,
-                label: 'Change picture',
-                child: GestureDetector(
-                  onTap: _pickIcon,
-                  child: Stack(clipBehavior: Clip.none, children: [
-                    Container(
-                      width: 56,
-                      height: 56,
-                      decoration: BoxDecoration(color: cat.color.withValues(alpha: 0.15), shape: BoxShape.circle),
-                      child: Icon(cat.icon, color: cat.color, size: 28),
-                    ),
-                    Positioned(
-                      right: -2,
-                      bottom: -2,
-                      child: Container(
-                        width: 22,
-                        height: 22,
-                        decoration: BoxDecoration(
-                          color: AppColors.accent,
-                          shape: BoxShape.circle,
-                          border: Border.all(color: theme.colorScheme.surface, width: 2),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Semantics(
+                  button: true,
+                  label: 'Change picture',
+                  child: GestureDetector(
+                    onTap: _pickIcon,
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        Container(
+                          width: 56,
+                          height: 56,
+                          decoration: BoxDecoration(color: cat.color.withValues(alpha: 0.15), shape: BoxShape.circle),
+                          child: Icon(cat.icon, color: cat.color, size: 28),
                         ),
-                        child: const Icon(Icons.edit_rounded, color: Colors.white, size: 12),
-                      ),
+                        Positioned(
+                          right: -2,
+                          bottom: -2,
+                          child: Container(
+                            width: 22,
+                            height: 22,
+                            decoration: BoxDecoration(
+                              color: AppColors.accent,
+                              shape: BoxShape.circle,
+                              border: Border.all(color: theme.colorScheme.surface, width: 2),
+                            ),
+                            child: const Icon(Icons.edit_rounded, color: Colors.white, size: 12),
+                          ),
+                        ),
+                      ],
                     ),
-                  ]),
+                  ),
                 ),
-              ),
-              const SizedBox(width: 18),
-              Expanded(
-                child: TextField(
-                  controller: titleCtrl,
-                  textCapitalization: TextCapitalization.sentences,
-                  style: const TextStyle(fontSize: 17.5),
-                  decoration: const InputDecoration(labelText: 'What should I remind you?', hintText: 'e.g. Take BP tablet'),
-                  onChanged: (v) => draft = draft.copyWith(title: v),
+                const SizedBox(width: 18),
+                Expanded(
+                  child: TextField(
+                    controller: titleCtrl,
+                    textCapitalization: TextCapitalization.sentences,
+                    style: const TextStyle(fontSize: 17.5),
+                    decoration: const InputDecoration(labelText: 'What should I remind you?', hintText: 'e.g. Take BP tablet'),
+                    onChanged: (v) => draft = draft.copyWith(title: v),
+                  ),
                 ),
-              ),
-            ]),
+              ],
+            ),
           ),
           if (isNew) ...[
             const ListHeader('Or pick one'),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-              child: Wrap(spacing: 8, runSpacing: 8, children: [
-                for (final t in templates)
-                  ChoiceChip(
-                    avatar: Icon(categoryOf(t.category).icon, color: categoryOf(t.category).color, size: 20),
-                    showCheckmark: false,
-                    label: Text(t.label),
-                    selected: selectedTemplate == t,
-                    onSelected: (_) {
-                      setState(() => _applyTemplate(t));
-                      _refreshPreview();
-                    },
-                  ),
-              ]),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final t in templates)
+                    ChoiceChip(
+                      avatar: Icon(categoryOf(t.category).icon, color: categoryOf(t.category).color, size: 20),
+                      showCheckmark: false,
+                      label: Text(t.label),
+                      selected: selectedTemplate == t,
+                      onSelected: (_) {
+                        setState(() => _applyTemplate(t));
+                        _refreshPreview();
+                      },
+                    ),
+                ],
+              ),
             ),
           ],
 
@@ -528,9 +567,7 @@ class _EditScreenState extends State<EditScreen> {
             Padding(
               padding: const EdgeInsets.fromLTRB(70, 0, 20, 12),
               child: Text(
-                rule.type == 'once'
-                    ? 'Will ring ${fmtRelative(preview.first)}'
-                    : 'Next: ${preview.map((d) => fmtWhen(context, d)).join(',  ')}',
+                rule.type == 'once' ? 'Will ring ${fmtRelative(preview.first)}' : 'Next: ${preview.map((d) => fmtWhen(context, d)).join(',  ')}',
                 style: TextStyle(fontSize: 13, color: grey),
               ),
             ),
@@ -540,15 +577,20 @@ class _EditScreenState extends State<EditScreen> {
             icon: draft.soundOn ? Icons.volume_up_rounded : Icons.volume_off_rounded,
             title: 'Sound',
             value: draft.soundOn ? 'On' : 'Off – only the screen alert',
-            trailing: Switch(value: draft.soundOn, onChanged: (v) => _update(draft.copyWith(soundOn: v))),
+            trailing: Switch(
+              value: draft.soundOn,
+              onChanged: (v) => _update(draft.copyWith(soundOn: v)),
+            ),
             onTap: () => _update(draft.copyWith(soundOn: !draft.soundOn)),
           ),
-          if (draft.soundOn)
-            OptionRow(icon: Icons.music_note_rounded, title: 'Tune', value: draft.soundName ?? 'Default', onTap: _pickSound),
+          if (draft.soundOn) OptionRow(icon: Icons.music_note_rounded, title: 'Tune', value: draft.soundName ?? 'Default', onTap: _pickSound),
           OptionRow(
             icon: Icons.vibration_rounded,
             title: 'Vibrate',
-            trailing: Switch(value: draft.vibrate, onChanged: (v) => _update(draft.copyWith(vibrate: v))),
+            trailing: Switch(
+              value: draft.vibrate,
+              onChanged: (v) => _update(draft.copyWith(vibrate: v)),
+            ),
             onTap: () => _update(draft.copyWith(vibrate: !draft.vibrate)),
           ),
           OptionRow(
@@ -577,7 +619,10 @@ class _EditScreenState extends State<EditScreen> {
             OptionRow(
               icon: draft.enabled ? Icons.notifications_active_rounded : Icons.notifications_off_rounded,
               title: draft.enabled ? 'Reminder is on' : 'Reminder is off',
-              trailing: Switch(value: draft.enabled, onChanged: (v) => _update(draft.copyWith(enabled: v))),
+              trailing: Switch(
+                value: draft.enabled,
+                onChanged: (v) => _update(draft.copyWith(enabled: v)),
+              ),
               onTap: () => _update(draft.copyWith(enabled: !draft.enabled)),
             ),
             OptionRow(icon: Icons.delete_rounded, title: 'Delete reminder', color: AppColors.red, onTap: _delete),

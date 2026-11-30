@@ -98,26 +98,33 @@ class AppState extends ChangeNotifier {
     await Native.saveSettings(update);
   }
 
+  /// Reminders can be switched off in General settings (alarms pause; reminders are kept).
+  bool get remindersOn => setting('remindersOn', true);
+
+  Future<void> setRemindersOn(bool on) async {
+    await updateSettings({'remindersOn': on});
+    await Native.sync(); // re-arms (or pauses) every reminder
+    await refresh();
+  }
+
   ThemeMode get themeMode => switch (setting('themeMode', 'system')) {
-        'light' => ThemeMode.light,
-        'dark' => ThemeMode.dark,
-        _ => ThemeMode.system,
-      };
+    'light' => ThemeMode.light,
+    'dark' => ThemeMode.dark,
+    _ => ThemeMode.system,
+  };
 
   // ---- derived ----
 
   int get unseenMissed => history.where((h) => h.status == 'missed' && !h.seen).length;
 
   /// Permissions without which alerts may not appear at all.
-  List<String> get missingCritical =>
-      ['notifications', 'fullScreen', 'exactAlarm'].where((k) => permissions[k] == false).toList();
+  List<String> get missingCritical => ['notifications', 'fullScreen', 'exactAlarm'].where((k) => permissions[k] == false).toList();
 
   List<Reminder> get upcoming {
-    final list = reminders.where((r) => r.enabled && r.nextAlert != null).toList()
-      ..sort((a, b) => a.nextAlert!.compareTo(b.nextAlert!));
+    final list = reminders.where((r) => r.enabled && r.nextAlert != null).toList()..sort((a, b) => a.nextAlert!.compareTo(b.nextAlert!));
     return list;
   }
 
-  List<Reminder> get inactive => reminders.where((r) => !r.enabled || r.nextAlert == null).toList()
-    ..sort((a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()));
+  List<Reminder> get inactive =>
+      reminders.where((r) => !r.enabled || r.nextAlert == null).toList()..sort((a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()));
 }

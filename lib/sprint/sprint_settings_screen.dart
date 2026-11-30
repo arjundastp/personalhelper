@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../format.dart' show fmtMinutesOfDay;
 import '../main.dart' show AppColors;
 import '../models.dart' show SoundOption;
+import '../screens/settings_screen.dart' show GeneralSettingsLink;
 import '../screens/sound_picker_screen.dart';
 import '../state.dart';
 import '../widgets.dart';
@@ -96,9 +97,11 @@ class SprintSettingsScreen extends StatelessWidget {
                   title: 'Tune',
                   value: s.soundName ?? AppState.instance.setting('defaultSoundName', 'Default sound'),
                   onTap: () async {
-                    final picked = await Navigator.of(context).push<SoundOption>(MaterialPageRoute(
-                      builder: (_) => SoundPickerScreen(selectedUri: s.soundUri, title: 'Evening alert sound'),
-                    ));
+                    final picked = await Navigator.of(context).push<SoundOption>(
+                      MaterialPageRoute(
+                        builder: (_) => SoundPickerScreen(selectedUri: s.soundUri, title: 'Evening alert sound'),
+                      ),
+                    );
                     if (picked != null) {
                       await s.update((x) {
                         x.soundUri = picked.uri;
@@ -140,6 +143,7 @@ class SprintSettingsScreen extends StatelessWidget {
                 value: 'Hides the menu. Your tasks and past days are kept.',
                 onTap: () => _remove(context),
               ),
+              const GeneralSettingsLink(),
             ],
           ),
         );

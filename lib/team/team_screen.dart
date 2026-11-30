@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../format.dart' show fmtMinutesOfDay;
 import '../main.dart' show AppColors;
+import '../screens/settings_screen.dart' show GeneralSettingsLink;
 import '../sprint/insights_view.dart' show SprintColors;
 import '../widgets.dart';
 import 'team_state.dart';
@@ -874,6 +875,7 @@ class TeamSettingsScreen extends StatelessWidget {
                   }
                 },
               ),
+              const GeneralSettingsLink(),
             ],
           ),
         );

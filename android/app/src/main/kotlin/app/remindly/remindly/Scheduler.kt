@@ -57,10 +57,14 @@ object Scheduler {
     }
 
     /** Recomputes the next occurrence from now, (re)arms alarms and returns the updated reminder (not saved). */
+    /** The Reminders feature can be switched off in General settings: then no reminder rings. */
+    fun featureOn(ctx: Context) = Store.settings(ctx).optBoolean("remindersOn", true)
+
     fun arm(ctx: Context, r: Reminder, now: Long = System.currentTimeMillis()): Reminder {
-        val next = if (r.enabled) Recurrence.next(r, now) else null
+        val on = featureOn(ctx)
+        val next = if (r.enabled && on) Recurrence.next(r, now) else null
         if (next != null) setAlarm(ctx, r.id, KIND_REGULAR, next) else cancel(ctx, r.id, KIND_REGULAR)
-        val snooze = r.snoozedUntil?.takeIf { it > now }
+        val snooze = r.snoozedUntil?.takeIf { it > now && on }
         if (snooze != null) setAlarm(ctx, r.id, KIND_SNOOZE, snooze) else cancel(ctx, r.id, KIND_SNOOZE)
         return r.copy(nextTrigger = next, snoozedUntil = snooze)
     }
@@ -112,6 +116,7 @@ object Scheduler {
     /** Called by AlarmReceiver. Returns the ring request to show, or null if the alarm is stale. */
     fun onFired(ctx: Context, id: Int, kind: String, dueAt: Long): RingRequest? {
         val r = Store.get(ctx, id) ?: return null
+        if (!featureOn(ctx)) return null
         val now = System.currentTimeMillis()
         val settings = Store.settings(ctx)
         return when (kind) {

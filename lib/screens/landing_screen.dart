@@ -11,6 +11,7 @@ import '../native.dart';
 import '../team/team_state.dart';
 import '../widgets_pin.dart';
 import 'history_screen.dart';
+import 'settings_screen.dart';
 
 /// The first screen: a warm greeting, what needs you today, and your most efficient day.
 /// Everything is worked out on the phone from reminders, Daily Sprint and the Team summary.
@@ -87,18 +88,18 @@ class LandingScreen extends StatelessWidget {
     void push(Widget w) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => w));
     final out = <Widget>[];
 
-    if (app.missingCritical.isNotEmpty) {
+    if (app.missingCritical.isNotEmpty && (app.remindersOn || sprint.enabled)) {
       out.add(
         _AttentionRow(
           icon: Icons.warning_amber_rounded,
           color: const Color(0xFFD93025),
-          title: 'Reminders may not ring',
+          title: 'Alerts may not ring',
           subtitle: 'A permission is off. Tap to fix it.',
-          onTap: () => onOpenTab('reminders'),
+          onTap: () => push(const SettingsScreen()),
         ),
       );
     }
-    final missed = app.unseenMissed;
+    final missed = app.remindersOn ? app.unseenMissed : 0;
     if (missed > 0) {
       out.add(
         _AttentionRow(
@@ -283,6 +284,13 @@ class _Greeting extends StatelessWidget {
                 child: Text(DateFormat('EEEE, d MMMM').format(now), style: const TextStyle(fontSize: 13.5, color: Color(0xE6FFFFFF))),
               ),
               Icon(_icon, color: const Color(0xFFFFE08A), size: 22),
+              const SizedBox(width: 4),
+              IconButton(
+                tooltip: 'General settings',
+                visualDensity: VisualDensity.compact,
+                onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const SettingsScreen())),
+                icon: const Icon(Icons.settings_outlined, color: Colors.white, size: 22),
+              ),
             ],
           ),
           const SizedBox(height: 6),
@@ -465,15 +473,16 @@ class _Glance extends StatelessWidget {
     final todayEnd = DateTime(now.year, now.month, now.day + 1);
     final laterToday = next.where((r) => r.nextAlert!.isBefore(todayEnd)).length;
     final rows = <Widget>[
-      _GlanceRow(
-        icon: Icons.notifications_none_rounded,
-        title: next.isEmpty ? 'No reminders coming up' : 'Next: ${next.first.title}',
-        value: next.isEmpty
-            ? ''
-            : '${fmtDay(next.first.nextAlert!) == 'Today' ? fmtTime(context, next.first.nextAlert!) : '${fmtDay(next.first.nextAlert!)}, ${fmtTime(context, next.first.nextAlert!)}'}'
-                  '${laterToday > 1 ? ' · ${laterToday - 1} more today' : ''}',
-        onTap: () => onOpenTab('reminders'),
-      ),
+      if (app.remindersOn)
+        _GlanceRow(
+          icon: Icons.notifications_none_rounded,
+          title: next.isEmpty ? 'No reminders coming up' : 'Next: ${next.first.title}',
+          value: next.isEmpty
+              ? ''
+              : '${fmtDay(next.first.nextAlert!) == 'Today' ? fmtTime(context, next.first.nextAlert!) : '${fmtDay(next.first.nextAlert!)}, ${fmtTime(context, next.first.nextAlert!)}'}'
+                    '${laterToday > 1 ? ' · ${laterToday - 1} more today' : ''}',
+          onTap: () => onOpenTab('reminders'),
+        ),
     ];
     if (sprint.enabled) {
       final list = sprint.tasksFor(sprint.today);

@@ -88,7 +88,8 @@ class DayMateWidget : AppWidgetProvider() {
             // ---- what needs you (same order as the app's Home screen) ----
             val items = ArrayList<String>()
             val history = Store.history(ctx)
-            val missed = (0 until history.length()).map { history.getJSONObject(it) }
+            val remindersOn = settings.optBoolean("remindersOn", true)
+            val missed = if (!remindersOn) 0 else (0 until history.length()).map { history.getJSONObject(it) }
                 .count { it.optString("status") == "missed" && !it.optBoolean("seen", true) }
             if (missed > 0) items += "$missed missed reminder${if (missed == 1) "" else "s"}"
             if (teamOn) {
@@ -140,7 +141,8 @@ class DayMateWidget : AppWidgetProvider() {
 
             // ---- next reminder ----
             val nowMs = System.currentTimeMillis()
-            val next = Store.reminders(ctx).filter { it.enabled }
+            v.setViewVisibility(R.id.next_row, if (remindersOn) View.VISIBLE else View.GONE)
+            val next = Store.reminders(ctx).filter { it.enabled && remindersOn }
                 .mapNotNull { r -> listOfNotNull(r.snoozedUntil, r.nextTrigger).filter { it > nowMs }.minOrNull()?.let { r to it } }
                 .minByOrNull { it.second }
             v.setTextViewText(

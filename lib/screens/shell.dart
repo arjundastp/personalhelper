@@ -24,9 +24,12 @@ class _ShellState extends State<Shell> {
   final team = TeamState.instance;
   late String tab = _startTab();
 
+  /// Features that are on (any mix of Reminders, Daily Sprint and Teams). With one feature it is shown
+  /// on its own; with two or more, Home comes first and each feature gets a tab.
   List<String> get _tabs {
-    final extras = [if (sprint.enabled) 'sprint', if (team.enabled) 'team'];
-    return extras.isEmpty ? ['reminders'] : ['home', 'reminders', ...extras];
+    final on = [if (app.remindersOn) 'reminders', if (sprint.enabled) 'sprint', if (team.enabled) 'team'];
+    if (on.isEmpty) return ['reminders'];
+    return on.length == 1 ? on : ['home', ...on];
   }
 
   /// Which menu opens first: Settings › Display › "Open app on".
@@ -49,6 +52,7 @@ class _ShellState extends State<Shell> {
   void initState() {
     super.initState();
     app.addListener(_handleOpen);
+    app.addListener(_onExtras);
     sprint.addListener(_onExtras);
     team.addListener(_onExtras);
     WidgetsBinding.instance.addPostFrameCallback((_) => _handleOpen());
@@ -57,6 +61,7 @@ class _ShellState extends State<Shell> {
   @override
   void dispose() {
     app.removeListener(_handleOpen);
+    app.removeListener(_onExtras);
     sprint.removeListener(_onExtras);
     team.removeListener(_onExtras);
     super.dispose();
@@ -117,20 +122,26 @@ class _ShellState extends State<Shell> {
     final picked = await showModalBottomSheet<String>(
       context: context,
       builder: (c) => SafeArea(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const Padding(
-            padding: EdgeInsets.fromLTRB(24, 0, 24, 6),
-            child: Align(alignment: Alignment.centerLeft, child: Text('More', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600))),
-          ),
-          for (final t in rest)
-            ListTile(
-              leading: Icon(t == tab ? _info(t).selected : _info(t).icon),
-              title: Text(_title(t)),
-              selected: t == tab,
-              onTap: () => Navigator.pop(c, t),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Padding(
+              padding: EdgeInsets.fromLTRB(24, 0, 24, 6),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Text('More', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
+              ),
             ),
-          const SizedBox(height: 6),
-        ]),
+            for (final t in rest)
+              ListTile(
+                leading: Icon(t == tab ? _info(t).selected : _info(t).icon),
+                title: Text(_title(t)),
+                selected: t == tab,
+                onTap: () => Navigator.pop(c, t),
+              ),
+            const SizedBox(height: 6),
+          ],
+        ),
       ),
     );
     if (picked != null) _select(picked);
@@ -144,44 +155,55 @@ class _ShellState extends State<Shell> {
   @override
   Widget build(BuildContext context) {
     final tabs = _tabs;
-    if (tabs.length == 1) return const HomeScreen();
+    if (tabs.length == 1) {
+      return switch (tabs.first) {
+        'sprint' => const SprintScreen(),
+        'team' => const TeamScreen(),
+        _ => const HomeScreen(),
+      };
+    }
     final index = tabs.indexOf(tab).clamp(0, tabs.length - 1);
     final open = sprint.openToday();
     return Scaffold(
-      body: IndexedStack(index: index, children: [
-        for (final t in tabs)
-          switch (t) {
-            'sprint' => const SprintScreen(),
-            'team' => const TeamScreen(),
-            'home' => LandingScreen(onOpenTab: _select),
-            _ => const HomeScreen(),
-          },
-      ]),
-      bottomNavigationBar: Builder(builder: (context) {
-        final overflow = tabs.length > _maxSlots;
-        final shown = overflow ? tabs.take(_maxSlots - 1).toList() : tabs;
-        final rest = overflow ? tabs.skip(_maxSlots - 1).toList() : const <String>[];
-        final selected = shown.contains(tab) ? shown.indexOf(tab) : shown.length; // "More" holds the rest
-        final mq = MediaQuery.of(context);
-        // Keep the bar tidy with "Bigger text": labels grow a little, never wrap or overflow.
-        return MediaQuery(
-          data: mq.copyWith(textScaler: mq.textScaler.clamp(maxScaleFactor: 1.1)),
-          child: NavigationBar(
-            selectedIndex: selected,
-            labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-            onDestinationSelected: (i) => i < shown.length ? _select(shown[i]) : _openMore(rest),
-            destinations: [
-              for (final t in shown)
-                NavigationDestination(icon: _icon(t, false, open), selectedIcon: _icon(t, true, open), label: _info(t).label, tooltip: _title(t)),
-              if (overflow)
-                NavigationDestination(
-                  icon: Badge(isLabelVisible: rest.contains('sprint') && open > 0, child: const Icon(Icons.more_horiz_rounded)),
-                  label: 'More',
-                ),
-            ],
-          ),
-        );
-      }),
+      body: IndexedStack(
+        index: index,
+        children: [
+          for (final t in tabs)
+            switch (t) {
+              'sprint' => const SprintScreen(),
+              'team' => const TeamScreen(),
+              'home' => LandingScreen(onOpenTab: _select),
+              _ => const HomeScreen(),
+            },
+        ],
+      ),
+      bottomNavigationBar: Builder(
+        builder: (context) {
+          final overflow = tabs.length > _maxSlots;
+          final shown = overflow ? tabs.take(_maxSlots - 1).toList() : tabs;
+          final rest = overflow ? tabs.skip(_maxSlots - 1).toList() : const <String>[];
+          final selected = shown.contains(tab) ? shown.indexOf(tab) : shown.length; // "More" holds the rest
+          final mq = MediaQuery.of(context);
+          // Keep the bar tidy with "Bigger text": labels grow a little, never wrap or overflow.
+          return MediaQuery(
+            data: mq.copyWith(textScaler: mq.textScaler.clamp(maxScaleFactor: 1.1)),
+            child: NavigationBar(
+              selectedIndex: selected,
+              labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+              onDestinationSelected: (i) => i < shown.length ? _select(shown[i]) : _openMore(rest),
+              destinations: [
+                for (final t in shown)
+                  NavigationDestination(icon: _icon(t, false, open), selectedIcon: _icon(t, true, open), label: _info(t).label, tooltip: _title(t)),
+                if (overflow)
+                  NavigationDestination(
+                    icon: Badge(isLabelVisible: rest.contains('sprint') && open > 0, child: const Icon(Icons.more_horiz_rounded)),
+                    label: 'More',
+                  ),
+              ],
+            ),
+          );
+        },
+      ),
     );
   }
 }

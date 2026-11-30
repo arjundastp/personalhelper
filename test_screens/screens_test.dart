@@ -295,7 +295,7 @@ void main() {
     tearDown(() => sprintOn = false);
     testWidgets('settings extras', (t) async {
       await shot(t, 's0_settings_extras', const SettingsScreen());
-      await t.drag(find.byType(ListView).first, const Offset(0, -1400));
+      await t.drag(find.byType(ListView).first, const Offset(0, -900));
       await t.pumpAndSettle();
       await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/s0_settings_extras.png'));
     });
@@ -401,6 +401,14 @@ void main() {
   });
   testWidgets('sounds', (t) => shot(t, '6_sounds', const SoundPickerScreen(selectedUri: 'remindly-tune://soft_bells')));
   testWidgets('settings', (t) => shot(t, '7_settings', const SettingsScreen()));
+  testWidgets('reminder settings', (t) => shot(t, '7b_reminder_settings', const ReminderSettingsScreen()));
+  testWidgets('only daily sprint on', (t) async {
+    sprintOn = true;
+    settings['remindersOn'] = false;
+    await shot(t, '7c_sprint_only', const Shell());
+    settings.remove('remindersOn');
+    sprintOn = false;
+  });
   testWidgets('history', (t) => shot(t, '8_history', const HistoryScreen()));
   testWidgets('new blank', (t) => shot(t, '9_new_blank', const EditScreen()));
   testWidgets('repeat sheet', (t) async {

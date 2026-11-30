@@ -73,7 +73,10 @@ class _SoundPickerScreenState extends State<SoundPickerScreen> {
     setState(() {
       selected = f;
       playing = null;
-      sounds = {...sounds, 'file': [f]};
+      sounds = {
+        ...sounds,
+        'file': [f],
+      };
     });
     _tap(f);
   }
@@ -86,9 +89,11 @@ class _SoundPickerScreenState extends State<SoundPickerScreen> {
 
   @override
   Widget build(BuildContext context) {
-    
     if (loading) {
-      return Scaffold(appBar: AppBar(title: Text(widget.title)), body: const Center(child: CircularProgressIndicator()));
+      return Scaffold(
+        appBar: AppBar(title: Text(widget.title)),
+        body: const Center(child: CircularProgressIndicator()),
+      );
     }
     return DefaultTabController(
       length: tabs.length,
@@ -111,25 +116,19 @@ class _SoundPickerScreenState extends State<SoundPickerScreen> {
                 if (selected != null)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 8),
-                    child: Text('Chosen: ${selected!.title}',
-                        maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14.5)),
+                    child: Text('Chosen: ${selected!.title}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14.5)),
                   ),
-                Row(children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: _pickFile,
-                      icon: const Icon(Icons.folder_open_rounded),
-                      label: const Text('My music'),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(onPressed: _pickFile, icon: const Icon(Icons.folder_open_rounded), label: const Text('My music')),
                     ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: FilledButton(
-                      onPressed: selected == null ? null : () => Navigator.of(context).pop(selected),
-                      child: const Text('OK'),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: FilledButton(onPressed: selected == null ? null : () => Navigator.of(context).pop(selected), child: const Text('OK')),
                     ),
-                  ),
-                ]),
+                  ],
+                ),
               ],
             ),
           ),
@@ -146,7 +145,9 @@ class _SoundPickerScreenState extends State<SoundPickerScreen> {
   Widget _list(BuildContext context, List<SoundOption> items) {
     final theme = Theme.of(context);
     if (items.isEmpty) {
-      return const Center(child: Padding(padding: EdgeInsets.all(32), child: Text('No sounds found on this phone.')));
+      return const Center(
+        child: Padding(padding: EdgeInsets.all(32), child: Text('No sounds found on this phone.')),
+      );
     }
     return ListView.builder(
       padding: const EdgeInsets.symmetric(vertical: 8),
@@ -159,16 +160,18 @@ class _SoundPickerScreenState extends State<SoundPickerScreen> {
           minVerticalPadding: 8,
           dense: true,
           contentPadding: const EdgeInsets.symmetric(horizontal: 20),
-          leading: Icon(isSel ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded,
-              color: isSel ? const Color(0xFF00A884) : theme.colorScheme.onSurfaceVariant, size: 22),
+          leading: Icon(
+            isSel ? Icons.radio_button_checked_rounded : Icons.radio_button_off_rounded,
+            color: isSel ? const Color(0xFF00A884) : theme.colorScheme.onSurfaceVariant,
+            size: 22,
+          ),
           title: Text(o.title, style: TextStyle(fontSize: 15, fontWeight: isSel ? FontWeight.w700 : FontWeight.w400)),
           subtitle: o.group == 'file' ? const Text('From your files') : null,
           trailing: IconButton(
             tooltip: isPlaying ? 'Stop' : 'Play',
             iconSize: 26,
             onPressed: () => _tap(o),
-            icon: Icon(isPlaying ? Icons.stop_circle_rounded : Icons.play_circle_outline_rounded,
-                color: const Color(0xFF00A884)),
+            icon: Icon(isPlaying ? Icons.stop_circle_rounded : Icons.play_circle_outline_rounded, color: const Color(0xFF00A884)),
           ),
           onTap: () => _tap(o),
         );

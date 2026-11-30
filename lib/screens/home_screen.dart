@@ -50,29 +50,31 @@ class _HomeScreenState extends State<HomeScreen> {
     final choice = await showModalBottomSheet<String>(
       context: context,
       builder: (c) => SafeArea(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
-            child: Row(children: [
-              CategoryAvatar(category: r.category, size: 38),
-              const SizedBox(width: 14),
-              Expanded(child: Text(r.title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600))),
-            ]),
-          ),
-          OptionRow(icon: Icons.edit_rounded, title: 'Change', onTap: () => Navigator.pop(c, 'edit')),
-          OptionRow(
-            icon: on ? Icons.notifications_off_rounded : Icons.notifications_active_rounded,
-            title: on ? 'Turn off' : 'Turn on',
-            onTap: () => Navigator.pop(c, 'toggle'),
-          ),
-          OptionRow(
-            icon: Icons.delete_rounded,
-            title: 'Delete',
-            color: AppColors.red,
-            onTap: () => Navigator.pop(c, 'delete'),
-          ),
-          const SizedBox(height: 8),
-        ]),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+              child: Row(
+                children: [
+                  CategoryAvatar(category: r.category, size: 38),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Text(r.title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
+                  ),
+                ],
+              ),
+            ),
+            OptionRow(icon: Icons.edit_rounded, title: 'Change', onTap: () => Navigator.pop(c, 'edit')),
+            OptionRow(
+              icon: on ? Icons.notifications_off_rounded : Icons.notifications_active_rounded,
+              title: on ? 'Turn off' : 'Turn on',
+              onTap: () => Navigator.pop(c, 'toggle'),
+            ),
+            OptionRow(icon: Icons.delete_rounded, title: 'Delete', color: AppColors.red, onTap: () => Navigator.pop(c, 'delete')),
+            const SizedBox(height: 8),
+          ],
+        ),
       ),
     );
     if (!mounted) return;
@@ -94,10 +96,12 @@ class _HomeScreenState extends State<HomeScreen> {
     if (!mounted) return;
     final m = ScaffoldMessenger.of(context);
     m.clearSnackBars();
-    m.showSnackBar(SnackBar(
-      content: Text(text, style: const TextStyle(fontSize: 14.5)),
-      action: undo == null ? null : SnackBarAction(label: 'UNDO', onPressed: undo),
-    ));
+    m.showSnackBar(
+      SnackBar(
+        content: Text(text, style: const TextStyle(fontSize: 14.5)),
+        action: undo == null ? null : SnackBarAction(label: 'UNDO', onPressed: undo),
+      ),
+    );
   }
 
   Future<void> _welcome() async {
@@ -109,44 +113,49 @@ class _HomeScreenState extends State<HomeScreen> {
       showDragHandle: false,
       builder: (c) {
         Widget point(IconData i, String t) => Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Row(children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(color: AppColors.accent.withValues(alpha: 0.15), shape: BoxShape.circle),
-                  child: Icon(i, color: AppColors.accent, size: 24),
-                ),
-                const SizedBox(width: 16),
-                Expanded(child: Text(t, style: const TextStyle(fontSize: 14.5))),
-              ]),
-            );
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(color: AppColors.accent.withValues(alpha: 0.15), shape: BoxShape.circle),
+                child: Icon(i, color: AppColors.accent, size: 24),
+              ),
+              const SizedBox(width: 16),
+              Expanded(child: Text(t, style: const TextStyle(fontSize: 14.5))),
+            ],
+          ),
+        );
         return SafeArea(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(24, 28, 24, 16),
-            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('Welcome to DayMate', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w700)),
-              const SizedBox(height: 12),
-              point(Icons.fullscreen_rounded, 'When it is time, your phone shows a big alert, even when it is locked.'),
-              point(Icons.volume_up_rounded, 'It rings even if your phone is on silent.'),
-              point(Icons.lock_outline_rounded, 'Everything stays on your phone. No internet needed.'),
-              const SizedBox(height: 12),
-              const Text('On the next screen, please tap "Allow".',
-                  style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600)),
-              const SizedBox(height: 20),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                  onPressed: () async {
-                    await Native.requestPermission('notifications');
-                    await state.refreshPermissions();
-                    if (state.permissions['fullScreen'] == false) await Native.requestPermission('fullScreen');
-                    if (c.mounted) Navigator.pop(c);
-                  },
-                  child: const Text('Continue'),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Welcome to DayMate', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w700)),
+                const SizedBox(height: 12),
+                point(Icons.fullscreen_rounded, 'When it is time, your phone shows a big alert, even when it is locked.'),
+                point(Icons.volume_up_rounded, 'It rings even if your phone is on silent.'),
+                point(Icons.lock_outline_rounded, 'Everything stays on your phone. No internet needed.'),
+                const SizedBox(height: 12),
+                const Text('On the next screen, please tap "Allow".', style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600)),
+                const SizedBox(height: 20),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    onPressed: () async {
+                      await Native.requestPermission('notifications');
+                      await state.refreshPermissions();
+                      if (state.permissions['fullScreen'] == false) await Native.requestPermission('fullScreen');
+                      if (c.mounted) Navigator.pop(c);
+                    },
+                    child: const Text('Continue'),
+                  ),
                 ),
-              ),
-            ]),
+              ],
+            ),
           ),
         );
       },
@@ -182,10 +191,24 @@ class _HomeScreenState extends State<HomeScreen> {
                   smallSize: 9,
                   child: const Icon(Icons.more_vert_rounded),
                 ),
-                onSelected: (v) => _open(v == 'history' ? const HistoryScreen() : const SettingsScreen()),
+                onSelected: (v) => _open(switch (v) {
+                  'history' => const HistoryScreen(),
+                  'reminderSettings' => const ReminderSettingsScreen(),
+                  _ => const SettingsScreen(),
+                }),
                 itemBuilder: (_) => const [
-                  PopupMenuItem(value: 'history', child: Text('History', style: TextStyle(fontSize: 14.5))),
-                  PopupMenuItem(value: 'settings', child: Text('Settings', style: TextStyle(fontSize: 14.5))),
+                  PopupMenuItem(
+                    value: 'history',
+                    child: Text('History', style: TextStyle(fontSize: 14.5)),
+                  ),
+                  PopupMenuItem(
+                    value: 'reminderSettings',
+                    child: Text('Reminder settings', style: TextStyle(fontSize: 14.5)),
+                  ),
+                  PopupMenuItem(
+                    value: 'settings',
+                    child: Text('General settings', style: TextStyle(fontSize: 14.5)),
+                  ),
                 ],
               ),
             ],
@@ -217,14 +240,8 @@ class _HomeScreenState extends State<HomeScreen> {
                         onTap: () => _open(const HistoryScreen()),
                       ),
                     if (state.reminders.isEmpty) _EmptyState(onAdd: (t) => _open(EditScreen(template: t))),
-                    for (final e in groups.entries) ...[
-                      ListHeader(e.key),
-                      ..._rows(e.value),
-                    ],
-                    if (inactive.isNotEmpty) ...[
-                      const ListHeader('Turned off / finished'),
-                      ..._rows(inactive),
-                    ],
+                    for (final e in groups.entries) ...[ListHeader(e.key), ..._rows(e.value)],
+                    if (inactive.isNotEmpty) ...[const ListHeader('Turned off / finished'), ..._rows(inactive)],
                     if (state.reminders.isNotEmpty)
                       Padding(
                         padding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
@@ -242,15 +259,15 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   List<Widget> _rows(List<Reminder> items) => [
-        for (var i = 0; i < items.length; i++) ...[
-          ReminderRow(
-            reminder: items[i],
-            onTap: () => _open(EditScreen(reminder: items[i])),
-            onLongPress: () => _actions(items[i]),
-          ),
-          if (i < items.length - 1) const Divider(indent: 74),
-        ],
-      ];
+    for (var i = 0; i < items.length; i++) ...[
+      ReminderRow(
+        reminder: items[i],
+        onTap: () => _open(EditScreen(reminder: items[i])),
+        onLongPress: () => _actions(items[i]),
+      ),
+      if (i < items.length - 1) const Divider(indent: 74),
+    ],
+  ];
 }
 
 Future<bool> confirmDelete(BuildContext context, Reminder r) async {
@@ -292,7 +309,11 @@ class _EmptyState extends StatelessWidget {
           const SizedBox(height: 20),
           const Text('No reminders yet', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w700)),
           const SizedBox(height: 6),
-          Text('Tap one below to start quickly', textAlign: TextAlign.center, style: TextStyle(fontSize: 14.5, color: grey)),
+          Text(
+            'Tap one below to start quickly',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 14.5, color: grey),
+          ),
           const SizedBox(height: 20),
           for (final t in templates.take(5))
             Padding(
@@ -300,10 +321,7 @@ class _EmptyState extends StatelessWidget {
               child: SizedBox(
                 width: double.infinity,
                 child: OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(
-                    alignment: Alignment.centerLeft,
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
-                  ),
+                  style: OutlinedButton.styleFrom(alignment: Alignment.centerLeft, padding: const EdgeInsets.symmetric(horizontal: 20)),
                   onPressed: () => onAdd(t),
                   icon: Icon(categoryOf(t.category).icon, color: categoryOf(t.category).color),
                   label: Text(t.label),
