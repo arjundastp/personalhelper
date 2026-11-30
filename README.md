@@ -4,7 +4,7 @@
 
 ## Download
 
-**[⬇ Download DayMate for Android](https://github.com/arjundastp/personalhelper/raw/main/downloads/DayMate.apk)** (version 1.15, about 20 MB, Android 8.0 or newer)
+**[⬇ Download DayMate for Android](https://github.com/arjundastp/personalhelper/raw/main/downloads/DayMate.apk)** (version 1.16, about 20 MB, Android 8.0 or newer)
 
 - Most phones: [`DayMate.apk`](https://github.com/arjundastp/personalhelper/raw/main/downloads/DayMate.apk)
 - Older or very low-cost phones (32-bit): [`DayMate-older-phones.apk`](https://github.com/arjundastp/personalhelper/raw/main/downloads/DayMate-older-phones.apk)
@@ -60,6 +60,12 @@ On first start, tap **Allow** so reminders can ring and show full screen.
 - **Home-screen widget:** a compact Home page on your phone's home screen: greeting, what needs your attention,
   next reminder, today's tasks and Teams. Add it from Settings → Home screen widget (or the card on Home), or
   long-press the home screen → Widgets → DayMate. It updates when your data changes and every 30 minutes.
+- **Use any mix of features:** General settings → Features turns Reminders, Daily Sprint and Teams summary on or
+  off (at least one stays on). With one feature the app opens straight into it; with two or more, Home comes
+  first with a tab for each. Turning Reminders off pauses its alarms; they come back when it is turned on again.
+- **Settings in two levels:** *General settings* (features, name, alert permissions, theme, start screen, widget,
+  app lock, backup) from the ⚙ on Home, and each feature's own settings (Reminder settings, Daily Sprint settings,
+  Teams settings) inside that feature, each with a link back to General settings.
 - **Backup & restore:** save everything to a file on your phone and load it back (Settings → Backup).
 - **Start screen:** choose whether the app opens on Reminders, Daily Sprint or the last one used.
 - **Full-screen alert:** turns the screen on and shows over the lock screen, with large **Done** and **Snooze** buttons.

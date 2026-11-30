@@ -165,6 +165,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 icon: Icons.notifications_active_outlined,
                 color: AppColors.accent,
                 title: 'Reminders',
+                settingsLabel: 'Reminder settings',
                 about: 'Repeating reminders with a full-screen alert that rings even in silent mode.',
                 on: state.remindersOn,
                 onChanged: (v) => _setFeature('reminders', v),
@@ -174,6 +175,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 icon: Icons.assignment_turned_in_outlined,
                 color: const Color(0xFF3E63DD),
                 title: 'Daily Sprint',
+                settingsLabel: 'Daily Sprint settings',
                 about: 'Plan small work tasks each morning; every evening it asks which ones got done. Goals, notes, insights.',
                 on: sprint.enabled,
                 onChanged: (v) => _setFeature('sprint', v),
@@ -183,6 +185,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 icon: Icons.forum_outlined,
                 color: const Color(0xFFD6409F),
                 title: 'Teams summary',
+                settingsLabel: 'Teams settings',
                 about: 'A short daily summary of your work chats (and email, if your routine adds it), with a morning alert.',
                 on: team.enabled,
                 onChanged: (v) => _setFeature('team', v),
@@ -365,7 +368,9 @@ class _FeatureCard extends StatelessWidget {
   final bool on;
   final ValueChanged<bool> onChanged;
   final VoidCallback onSettings;
+  final String settingsLabel;
   const _FeatureCard({
+    required this.settingsLabel,
     required this.icon,
     required this.color,
     required this.title,
@@ -432,7 +437,7 @@ class _FeatureCard extends StatelessWidget {
                   children: [
                     Expanded(
                       child: Text(
-                        '$title settings',
+                        settingsLabel,
                         style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: theme.colorScheme.primary),
                       ),
                     ),
