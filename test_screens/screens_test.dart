@@ -276,12 +276,12 @@ void main() {
     for (final m in sample['summaries'] as List) {
       (m as Map)['diagnostics'] = {'messages': 153, 'model': 'Claude routine'};
     }
-    teamJson = {...sample, 'mode': 'endpoint', 'endpointUrl': 'https://daymate-summary.example.workers.dev', 'readKey': 'r' * 40, 'lastFetched': DateTime.now().millisecondsSinceEpoch};
+    teamJson = {...sample, 'mode': 'endpoint', 'endpointUrl': 'https://daymate-summary.example.workers.dev', 'readKey': 'r' * 40, 'lastFetched': DateTime.now().millisecondsSinceEpoch, 'serverOk': true, 'serverMs': 142, 'serverChecked': DateTime.now().millisecondsSinceEpoch};
     await shot(t, 't5_team_endpoint', const TeamScreen());
     teamJson = {};
   });
   testWidgets('team settings endpoint', (t) async {
-    teamJson = {...teamSample(), 'mode': 'endpoint', 'endpointUrl': 'https://daymate-summary.example.workers.dev', 'readKey': 'r' * 40};
+    teamJson = {...teamSample(), 'mode': 'endpoint', 'endpointUrl': 'https://daymate-summary.example.workers.dev', 'readKey': 'r' * 40, 'serverOk': false, 'serverChecked': DateTime.now().millisecondsSinceEpoch};
     await shot(t, 't6_team_settings_endpoint', const TeamSettingsScreen());
     teamJson = {};
   });

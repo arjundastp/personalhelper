@@ -42,6 +42,10 @@ class TeamSummary {
 class TeamState extends ChangeNotifier {
   TeamState._();
   static final TeamState instance = TeamState._();
+
+  /// A separate instance for tests.
+  @visibleForTesting
+  factory TeamState.forTest() => TeamState._();
   static const _ch = MethodChannel('remindly/native');
   static const keepDays = 10;
 
@@ -55,6 +59,9 @@ class TeamState extends ChangeNotifier {
   String endpointUrl = ''; // endpoint mode: e.g. https://daymate-summary.<you>.workers.dev
   String readKey = ''; // endpoint mode: READ_KEY of the Worker (stored only on this phone)
   int lastFetched = 0;
+  bool? serverOk; // endpoint /health: true = up, false = not reachable, null = not checked yet
+  int? serverMs; // health check round trip
+  int serverChecked = 0; // when /health was last checked (epoch ms)
   bool alertOn = true; // endpoint mode: morning notification when the new summary arrives
   int alertMin = 8 * 60 + 20; // 8:20 AM, after the Claude routine's 8 AM run
   String? seenDate; // newest summary already opened in the app (no alert for it)
@@ -92,6 +99,9 @@ class TeamState extends ChangeNotifier {
     'readKey': readKey,
     'lastFetched': lastFetched,
     'alertOn': alertOn,
+    'serverOk': serverOk,
+    'serverMs': serverMs,
+    'serverChecked': serverChecked,
     'alertMin': alertMin,
     'seenDate': seenDate,
     'alertedDate': alertedDate,
@@ -117,6 +127,9 @@ class TeamState extends ChangeNotifier {
     readKey = j['readKey'] as String? ?? '';
     lastFetched = (j['lastFetched'] as num?)?.toInt() ?? 0;
     alertOn = j['alertOn'] as bool? ?? true;
+    serverOk = j['serverOk'] as bool?;
+    serverMs = (j['serverMs'] as num?)?.toInt();
+    serverChecked = (j['serverChecked'] as num?)?.toInt() ?? 0;
     alertMin = (j['alertMin'] as num?)?.toInt() ?? 8 * 60 + 20;
     seenDate = j['seenDate'] as String?;
     alertedDate = j['alertedDate'] as String?;
@@ -175,13 +188,42 @@ class TeamState extends ChangeNotifier {
     return null;
   }
 
-  /// Saves the endpoint address and read key, then tries a fetch. Returns null on success.
+  /// Saves the endpoint address and read key, then checks the server and tries a fetch. Returns null on success.
   Future<String?> connectEndpoint(String url, String key) async {
     endpointUrl = url.trim().replaceAll(RegExp(r'/+$'), '');
     readKey = key.trim();
     mode = 'endpoint';
     await save();
+    if (!await checkHealth()) {
+      lastError = 'No answer from $endpointUrl/health. Check the address, your internet or VPN, or whether the server is running.';
+      await save();
+      return lastError;
+    }
     return fetchFromEndpoint();
+  }
+
+  /// GET `<endpoint>/health` (no key needed). Records whether the server is up and how fast it answered.
+  Future<bool> checkHealth({bool notify = true}) async {
+    if (endpointUrl.isEmpty) return false;
+    final client = HttpClient()..connectionTimeout = const Duration(seconds: 10);
+    final started = DateTime.now();
+    var ok = false;
+    try {
+      final req = await client.getUrl(Uri.parse('$endpointUrl/health'));
+      req.headers.set(HttpHeaders.acceptHeader, 'application/json');
+      final res = await req.close().timeout(const Duration(seconds: 15));
+      final body = await res.transform(utf8.decoder).join();
+      ok = res.statusCode == 200 && (jsonDecode(body) as Map)['ok'] == true;
+    } catch (_) {
+      ok = false;
+    } finally {
+      client.close(force: true);
+    }
+    serverOk = ok;
+    serverMs = ok ? DateTime.now().difference(started).inMilliseconds : null;
+    serverChecked = DateTime.now().millisecondsSinceEpoch;
+    if (notify) await save();
+    return ok;
   }
 
   /// Downloads the last [keepDays] days of summaries from the endpoint (read key only).
@@ -211,10 +253,20 @@ class TeamState extends ChangeNotifier {
       }
       _prune();
       lastFetched = DateTime.now().millisecondsSinceEpoch;
+      serverOk = true; // it answered
+      serverChecked = lastFetched;
       if (list.isNotEmpty) lastDiagnostics = Map<String, dynamic>.from((list.first['diagnostics'] as Map?) ?? const {});
       return null;
     } catch (e) {
-      lastError = e is String ? e : 'Could not reach the endpoint: $e';
+      if (e is String) {
+        lastError = e; // the server answered, but with an error
+      } else {
+        // No answer: tell apart "server down / no network" from other problems.
+        final up = await checkHealth(notify: false);
+        lastError = up
+            ? 'The server is up, but the summaries could not be read: $e'
+            : 'The server is not reachable right now. Check your internet or VPN, or whether the server is running.';
+      }
       return lastError;
     } finally {
       client.close(force: true);
@@ -226,8 +278,12 @@ class TeamState extends ChangeNotifier {
   /// Fetch when the tab opens, at most every 30 minutes.
   Future<void> maybeAutoFetch() async {
     if (!enabled || !viaEndpoint || busy) return;
-    if (DateTime.now().millisecondsSinceEpoch - lastFetched < 30 * 60 * 1000) return;
-    await fetchFromEndpoint();
+    final now = DateTime.now().millisecondsSinceEpoch;
+    if (now - lastFetched >= 30 * 60 * 1000) {
+      await fetchFromEndpoint();
+    } else if (now - serverChecked >= 5 * 60 * 1000) {
+      await checkHealth(); // between fetches, keep the server status fresh
+    }
   }
 
   Future<void> save() async {

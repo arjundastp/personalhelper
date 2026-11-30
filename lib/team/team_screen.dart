@@ -351,6 +351,7 @@ class _SummaryViewState extends State<_SummaryView> {
                         style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: c.ink),
                       ),
                     ),
+                    ServerStatusChip(team: t),
                   ],
                 ),
                 const SizedBox(height: 2),
@@ -838,6 +839,14 @@ class TeamSettingsScreen extends StatelessWidget {
                   value:
                       '${Uri.tryParse(t.endpointUrl)?.host ?? '-'} · read key ${t.readKey.length > 6 ? '••••${t.readKey.substring(t.readKey.length - 4)}' : 'set'}',
                 ),
+              if (t.viaEndpoint)
+                OptionRow(
+                  icon: Icons.monitor_heart_outlined,
+                  title: 'Server health',
+                  value: '${serverStatusText(t)} · tap to check',
+                  trailing: ServerStatusChip(team: t, compact: true),
+                  onTap: () => t.checkHealth(),
+                ),
               OptionRow(
                 icon: Icons.delete_outline_rounded,
                 color: AppColors.red,
@@ -869,6 +878,76 @@ class TeamSettingsScreen extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+/// "Online · 120 ms", "Not reachable" or "Not checked yet", from the endpoint's /health.
+String serverStatusText(TeamState t) {
+  if (t.serverOk == null || t.serverChecked == 0) return 'Not checked yet';
+  final when = DateFormat('h:mm a').format(DateTime.fromMillisecondsSinceEpoch(t.serverChecked));
+  return t.serverOk! ? 'Online${t.serverMs != null ? ' · ${t.serverMs} ms' : ''} · checked $when' : 'Not reachable · checked $when';
+}
+
+/// Small coloured status for the summary server; tap to check /health again.
+class ServerStatusChip extends StatefulWidget {
+  final TeamState team;
+  final bool compact;
+  const ServerStatusChip({super.key, required this.team, this.compact = false});
+
+  @override
+  State<ServerStatusChip> createState() => _ServerStatusChipState();
+}
+
+class _ServerStatusChipState extends State<ServerStatusChip> {
+  bool checking = false;
+
+  Future<void> _check() async {
+    setState(() => checking = true);
+    await widget.team.checkHealth();
+    if (mounted) setState(() => checking = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final t = widget.team;
+    final c = SprintColors.of(context);
+    final (Color color, String label) = switch (t.serverOk) {
+      true => (c.done, 'Online'),
+      false => (AppColors.red, 'Offline'),
+      _ => (c.muted, 'Unknown'),
+    };
+    return Semantics(
+      button: true,
+      label: 'Server ${label.toLowerCase()}. Tap to check again.',
+      child: InkWell(
+        onTap: checking ? null : _check,
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+          decoration: BoxDecoration(color: color.withValues(alpha: 0.13), borderRadius: BorderRadius.circular(12)),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (checking)
+                SizedBox(width: 8, height: 8, child: CircularProgressIndicator(strokeWidth: 1.5, color: color))
+              else
+                Container(
+                  width: 8,
+                  height: 8,
+                  decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+                ),
+              if (!widget.compact) ...[
+                const SizedBox(width: 5),
+                Text(
+                  checking ? 'Checking' : label,
+                  style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: color),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
