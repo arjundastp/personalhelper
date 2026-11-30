@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../models.dart' show isoDate;
+import 'timesheet.dart';
 
 /// One day's Team summary, as produced on the phone by the native side (Team.kt).
 class TeamSummary {
@@ -62,6 +63,7 @@ class TeamState extends ChangeNotifier {
   bool? serverOk; // endpoint /health: true = up, false = not reachable, null = not checked yet
   int? serverMs; // health check round trip
   int serverChecked = 0; // when /health was last checked (epoch ms)
+  bool hoursOnHome = true; // show the ERP working-hours card on Home
   bool alertOn = true; // endpoint mode: morning notification when the new summary arrives
   int alertMin = 8 * 60 + 20; // 8:20 AM, after the Claude routine's 8 AM run
   String? seenDate; // newest summary already opened in the app (no alert for it)
@@ -87,6 +89,21 @@ class TeamState extends ChangeNotifier {
   String get today => isoDate(DateTime.now());
   bool get canTestToday => lastTestPull != today;
 
+  /// Working hours from the newest summary that has an ERP timesheet, or null.
+  Timesheet? get latestTimesheet {
+    final sorted = [..._summaries]..sort((a, b) => (b['date'] as String? ?? '').compareTo(a['date'] as String? ?? ''));
+    for (final s in sorted) {
+      final t = Timesheet.fromJson(s['timesheet']);
+      if (t != null) return t;
+    }
+    return null;
+  }
+
+  Future<void> setHoursOnHome(bool on) async {
+    hoursOnHome = on;
+    await save();
+  }
+
   /// Newest first, at most [keepDays].
   List<TeamSummary> get summaries => _summaries.map(TeamSummary.fromJson).toList()..sort((a, b) => b.date.compareTo(a.date));
 
@@ -99,6 +116,7 @@ class TeamState extends ChangeNotifier {
     'readKey': readKey,
     'lastFetched': lastFetched,
     'alertOn': alertOn,
+    'hoursOnHome': hoursOnHome,
     'serverOk': serverOk,
     'serverMs': serverMs,
     'serverChecked': serverChecked,
@@ -127,6 +145,7 @@ class TeamState extends ChangeNotifier {
     readKey = j['readKey'] as String? ?? '';
     lastFetched = (j['lastFetched'] as num?)?.toInt() ?? 0;
     alertOn = j['alertOn'] as bool? ?? true;
+    hoursOnHome = j['hoursOnHome'] as bool? ?? true;
     serverOk = j['serverOk'] as bool?;
     serverMs = (j['serverMs'] as num?)?.toInt();
     serverChecked = (j['serverChecked'] as num?)?.toInt() ?? 0;

@@ -8,6 +8,7 @@ import '../sprint/sprint_state.dart';
 import '../sprint/sprint_stats.dart';
 import '../state.dart';
 import '../native.dart';
+import '../team/hours_card.dart';
 import '../team/team_state.dart';
 import '../widgets_pin.dart';
 import 'history_screen.dart';
@@ -63,6 +64,7 @@ class LandingScreen extends StatelessWidget {
                       ],
                     ),
                   ),
+                if (team.enabled && team.hoursOnHome) ...[const SizedBox(height: 16), const _SectionTitle('Working hours'), const HoursCard()],
                 if (sprint.enabled) ...[
                   const SizedBox(height: 16),
                   const _SectionTitle('Your most efficient day'),

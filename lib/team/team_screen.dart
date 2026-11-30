@@ -833,6 +833,13 @@ class TeamSettingsScreen extends StatelessWidget {
                     },
                   ),
               ],
+              OptionRow(
+                icon: Icons.schedule_rounded,
+                title: 'Working hours on Home',
+                value: 'This month\'s ERP timesheet hours vs 150 h minimum and 160 h target',
+                trailing: Switch(value: t.hoursOnHome, onChanged: (v) => t.setHoursOnHome(v)),
+                onTap: () => t.setHoursOnHome(!t.hoursOnHome),
+              ),
               if (t.viaEndpoint)
                 OptionRow(
                   icon: Icons.cloud_outlined,

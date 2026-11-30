@@ -338,7 +338,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               const SizedBox(height: 24),
               Center(
-                child: Text('DayMate 1.16', style: TextStyle(fontSize: 13, color: grey)),
+                child: Text('DayMate 1.17', style: TextStyle(fontSize: 13, color: grey)),
               ),
             ],
           ),

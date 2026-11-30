@@ -4,7 +4,7 @@
 
 ## Download
 
-**[⬇ Download DayMate for Android](https://github.com/arjundastp/personalhelper/raw/main/downloads/DayMate.apk)** (version 1.16, about 20 MB, Android 8.0 or newer)
+**[⬇ Download DayMate for Android](https://github.com/arjundastp/personalhelper/raw/main/downloads/DayMate.apk)** (version 1.17, about 20 MB, Android 8.0 or newer)
 
 - Most phones: [`DayMate.apk`](https://github.com/arjundastp/personalhelper/raw/main/downloads/DayMate.apk)
 - Older or very low-cost phones (32-bit): [`DayMate-older-phones.apk`](https://github.com/arjundastp/personalhelper/raw/main/downloads/DayMate-older-phones.apk)
@@ -60,6 +60,10 @@ On first start, tap **Allow** so reminders can ring and show full screen.
 - **Home-screen widget:** a compact Home page on your phone's home screen: greeting, what needs your attention,
   next reminder, today's tasks and Teams. Add it from Settings → Home screen widget (or the card on Home), or
   long-press the home screen → Widgets → DayMate. It updates when your data changes and every 30 minutes.
+- **Working hours (Home, when Teams is on):** the Claude routine also reads your Fantacode ERP timesheet and leaves;
+  Home shows "<Month> hours" against the 150 h minimum and 160 h target, what is still needed and the hours per
+  remaining working day, with a day-by-day breakdown. Paid leave counts 6.8 h (half day 3.4 h); the month runs up to
+  the day before the salary date (last working day; 2nd/4th Saturdays and Sundays off). Toggle in Teams settings.
 - **Use any mix of features:** General settings → Features turns Reminders, Daily Sprint and Teams summary on or
   off (at least one stays on). With one feature the app opens straight into it; with two or more, Home comes
   first with a tab for each. Turning Reminders off pauses its alarms; they come back when it is turned on again.

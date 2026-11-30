@@ -21,6 +21,7 @@ import 'package:remindly/sprint/notes_state.dart';
 import 'package:remindly/sprint/review_screen.dart';
 import 'package:remindly/sprint/sprint_settings_screen.dart';
 import 'package:remindly/state.dart';
+import 'package:remindly/team/hours_card.dart';
 import 'package:remindly/team/team_screen.dart';
 
 Future<void> loadFont(String family, List<String> files) async {
@@ -198,6 +199,20 @@ Map<String, dynamic> teamSample() => {
             {'name': 'Client demo prep', 'count': 57, 'points': ['Client liked the new dashboard.', 'Asked for CSV and PDF export.']},
           ],
           'diagnostics': {'messages': 153, 'model': 'Gemini Nano (on this phone)'},
+          'timesheet': {
+            'source': 'Fantacode ERP',
+            'asOf': '2026-11-23',
+            'days': [
+              for (var d = DateTime(2026, 10, 31); d.isBefore(DateTime(2026, 11, 24)); d = d.add(const Duration(days: 1)))
+                if (d.weekday != 7 && !(d.weekday == 6 && (d.day == 14)) && d.day != 5 && d.day != 6) {'date': iso(d), 'hours': 6.5 + (d.day % 4) * 0.5},
+            ],
+            'leaves': [
+              {'date': '2026-11-05', 'type': 'Casual Leave', 'status': 'approved'},
+              {'date': '2026-11-06', 'type': 'Sick Leave', 'half': true, 'status': 'approved'},
+              {'date': '2026-11-27', 'type': 'Vacation Leave', 'status': 'approved'},
+            ],
+            'holidays': [],
+          },
         },
       ],
     };
@@ -306,9 +321,14 @@ void main() {
       await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/s1_shell_reminders.png'));
     });
     testWidgets('home', (t) async {
+      hoursClock = () => DateTime(2026, 11, 24, 15);
       teamJson = {...teamSample(), 'mode': 'endpoint', 'endpointUrl': 'https://x.example.workers.dev', 'readKey': 'r' * 40, 'lastFetched': DateTime.now().millisecondsSinceEpoch};
       settings['userName'] = 'Arjun';
       await shot(t, 'h1_home', const Shell());
+      await t.tap(find.text('November hours'));
+      await t.pumpAndSettle();
+      await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/h3_hours_details.png'));
+      hoursClock = DateTime.now;
       settings.remove('userName');
       teamJson = {};
     });
