@@ -8,10 +8,18 @@
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
         android:orientation="vertical" android:background="@drawable/widget_header"
         android:paddingStart="16dp" android:paddingEnd="16dp" android:paddingTop="10dp" android:paddingBottom="10dp">
-        <TextView android:id="@+id/w_date" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:textSize="12sp" android:textColor="#E6FFFFFF" android:maxLines="1" android:ellipsize="end" />
-        <TextView android:id="@+id/w_greeting" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:textSize="18sp" android:textStyle="bold" android:textColor="#FFFFFF" android:maxLines="1" android:ellipsize="end" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="horizontal" android:gravity="center_vertical">
+            <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical">
+                <TextView android:id="@+id/w_date" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:textSize="12sp" android:textColor="#E6FFFFFF" android:maxLines="1" android:ellipsize="end" />
+                <TextView android:id="@+id/w_greeting" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:textSize="18sp" android:textStyle="bold" android:textColor="#FFFFFF" android:maxLines="1" android:ellipsize="end" />
+            </LinearLayout>
+            <ImageView android:id="@+id/w_mic" android:layout_width="40dp" android:layout_height="40dp"
+                android:layout_marginStart="8dp" android:padding="9dp" android:background="@drawable/widget_mic_bg"
+                android:src="@drawable/ic_w_mic" android:contentDescription="Ask DayMate" />
+        </LinearLayout>
         <TextView android:id="@+id/w_line" android:layout_width="match_parent" android:layout_height="wrap_content"
             android:textSize="12.5sp" android:textColor="#F2FFFFFF" android:maxLines="1" android:ellipsize="end" />
     </LinearLayout>

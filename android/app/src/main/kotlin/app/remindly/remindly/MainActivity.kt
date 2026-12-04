@@ -29,6 +29,7 @@ class MainActivity : FlutterFragmentActivity() {
     private val main = Handler(Looper.getMainLooper())
     private var pendingPick: MethodChannel.Result? = null
     private var pendingBackup: MethodChannel.Result? = null
+    private var pendingSpeech: MethodChannel.Result? = null
     private var pendingNotifPermission: MethodChannel.Result? = null
 
     companion object {
@@ -36,6 +37,7 @@ class MainActivity : FlutterFragmentActivity() {
         private const val REQ_NOTIF = 7002
         private const val REQ_BACKUP = 7003
         private const val REQ_RESTORE = 7004
+        private const val REQ_SPEECH = 7005
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -73,6 +75,10 @@ class MainActivity : FlutterFragmentActivity() {
             // Opening the review answers the evening alert, so stop it ringing.
             if (AlarmService.current?.id == Sprint.RING_ID) AlarmService.send(this, AlarmService.ACTION_DISMISS)
             i.removeExtra("openSprintReview")
+        } else if (i?.getBooleanExtra("openAssistant", false) == true) {
+            launchAction = if (i.getBooleanExtra("listen", false)) "assistantVoice" else "assistant"
+            i.removeExtra("openAssistant")
+            i.removeExtra("listen")
         } else if (i?.getBooleanExtra("openTeam", false) == true) {
             launchAction = "team"
             i.removeExtra("openTeam")
@@ -186,6 +192,41 @@ class MainActivity : FlutterFragmentActivity() {
                 result.success(null)
             }
             "inkDelete" -> { Notes.deleteInk(ctx, (call.arguments as Number).toInt()); result.success(null) }
+            "aiStatus" -> Thread { val s = Assistant.status(); main.post { result.success(s) } }.start()
+            "aiDownload" -> {
+                Assistant.download { ok -> main.post { runCatching { channel.invokeMethod("aiDownloaded", ok) } } }
+                result.success(null)
+            }
+            "aiGenerate" -> Thread {
+                val out = runCatching { JSONObject().put("ok", true).put("text", Assistant.generate(call.arguments as String)) }
+                    .getOrElse { JSONObject().put("ok", false).put("error", it.message ?: it.javaClass.simpleName) }
+                main.post { result.success(out.toString()) }
+            }.start()
+            "speak" -> { Assistant.speak(ctx, call.arguments as String); result.success(null) }
+            "stopSpeaking" -> { Assistant.stopSpeaking(); result.success(null) }
+            "listen" -> {
+                if (pendingSpeech != null) { result.success(null); return }
+                val i = Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                    .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                    .putExtra(android.speech.RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
+                    .putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, "Ask DayMate")
+                    .putExtra(android.speech.RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+                try {
+                    pendingSpeech = result
+                    startActivityForResult(i, REQ_SPEECH)
+                } catch (_: android.content.ActivityNotFoundException) {
+                    pendingSpeech = null
+                    result.error("no_recognizer", "No speech recognition on this phone", null)
+                }
+            }
+            "setAlarm" -> {
+                val a = call.arguments as Map<*, *>
+                result.success(Assistant.setAlarm(ctx, (a["hour"] as Number).toInt(), (a["minute"] as Number).toInt(), a["label"] as? String ?: ""))
+            }
+            "setTimer" -> {
+                val a = call.arguments as Map<*, *>
+                result.success(Assistant.setTimer(ctx, (a["seconds"] as Number).toInt(), a["label"] as? String ?: ""))
+            }
             "pinWidget" -> result.success(runCatching { DayMateWidget.requestPin(ctx) }.getOrDefault(false))
             "widgetCount" -> result.success(DayMateWidget.count(ctx))
             "takeLaunchAction" -> { result.success(launchAction); launchAction = null }
@@ -287,6 +328,13 @@ class MainActivity : FlutterFragmentActivity() {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         @Suppress("DEPRECATION")
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQ_SPEECH) {
+            val res = pendingSpeech ?: return
+            pendingSpeech = null
+            val text = data?.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
+            res.success(if (resultCode == RESULT_OK) text else null)
+            return
+        }
         if (requestCode == REQ_BACKUP || requestCode == REQ_RESTORE) {
             val res = pendingBackup ?: return
             pendingBackup = null

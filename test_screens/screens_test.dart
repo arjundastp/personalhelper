@@ -15,6 +15,8 @@ import 'package:remindly/screens/history_screen.dart';
 import 'package:remindly/screens/home_screen.dart';
 import 'package:remindly/screens/settings_screen.dart';
 import 'package:remindly/screens/sound_picker_screen.dart';
+import 'package:remindly/assistant/assistant_screen.dart';
+import 'package:remindly/assistant/assistant_state.dart';
 import 'package:remindly/screens/shell.dart';
 import 'package:remindly/sprint/note_editor.dart';
 import 'package:remindly/sprint/notes_state.dart';
@@ -280,7 +282,9 @@ void main() {
     teamJson = teamSample();
     sprintOn = true;
     await shot(t, 't2_team_summary', const Shell());
-    await t.tap(find.text('Teams').last);
+    await t.tap(find.text('More').last);
+    await t.pumpAndSettle();
+    await t.tap(find.text('Team summary').last);
     await t.pumpAndSettle();
     await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/t2_team_summary.png'));
     sprintOn = false;
@@ -331,6 +335,29 @@ void main() {
       hoursClock = DateTime.now;
       settings.remove('userName');
       teamJson = {};
+    });
+    testWidgets('assistant empty', (t) async {
+      AssistantState.instance
+        ..messages.clear()
+        ..ai = 'downloadable';
+      await shot(t, 'a1_assistant', const AssistantScreen());
+    });
+    testWidgets('assistant conversation', (t) async {
+      final a = AssistantState.instance
+        ..messages.clear()
+        ..ai = 'available';
+      a.messages.addAll([
+        AssistantMessage.user("What's on today?"),
+        AssistantMessage.reply('1 of 5 tasks done. Still to do: Review Ravi’s pull request; Prepare slides for 3 PM meeting; Fix login bug; Send weekly report.'),
+        AssistantMessage.user('Remind me to call Mom at 6 pm'),
+        AssistantMessage.reply("OK, I'll remind you to call Mom today at 6:00 PM.", done: 'Reminder added', undo: () async {}),
+        AssistantMessage.user('I need to boil an egg'),
+        AssistantMessage.reply('Timer started for 7 minutes.', done: 'Timer started', viaAi: true),
+        AssistantMessage.user('What did Ravi ask me?'),
+        AssistantMessage.reply('For you (yesterday): Ravi: Arjun, can you review the payment fix PR before stand-up? (Platform team).'),
+      ]);
+      await shot(t, 'a2_assistant_chat', const AssistantScreen());
+      a.messages.clear();
     });
     testWidgets('home dark, no name', (t) async {
       await shot(t, 'h2_home_dark', const Shell(), mode: ThemeMode.dark);

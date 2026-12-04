@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../assistant/assistant_screen.dart';
+import '../assistant/assistant_state.dart';
 import '../sprint/review_screen.dart';
 import '../sprint/sprint_screen.dart';
 import '../sprint/sprint_state.dart';
@@ -27,7 +29,7 @@ class _ShellState extends State<Shell> {
   /// Features that are on (any mix of Reminders, Daily Sprint and Teams). With one feature it is shown
   /// on its own; with two or more, Home comes first and each feature gets a tab.
   List<String> get _tabs {
-    final on = [if (app.remindersOn) 'reminders', if (sprint.enabled) 'sprint', if (team.enabled) 'team'];
+    final on = [if (app.remindersOn) 'reminders', if (sprint.enabled) 'sprint', if (team.enabled) 'team', if (app.assistantOn) 'assistant'];
     if (on.isEmpty) return ['reminders'];
     return on.length == 1 ? on : ['home', ...on];
   }
@@ -82,6 +84,14 @@ class _ShellState extends State<Shell> {
   void _handleOpen() {
     final action = app.pendingOpen;
     if (action == null || !mounted) return;
+    if (action == 'assistant' || action == 'assistantVoice') {
+      if (!app.assistantOn) return;
+      app.pendingOpen = null;
+      Navigator.of(context).popUntil((r) => r.isFirst);
+      _select('assistant');
+      if (action == 'assistantVoice') WidgetsBinding.instance.addPostFrameCallback((_) => AssistantState.instance.listen());
+      return;
+    }
     if (action == 'team') {
       if (!team.enabled) return;
       app.pendingOpen = null;
@@ -107,6 +117,7 @@ class _ShellState extends State<Shell> {
     'home' => (icon: Icons.home_outlined, selected: Icons.home_rounded, label: 'Home'),
     'sprint' => (icon: Icons.assignment_outlined, selected: Icons.assignment_turned_in_rounded, label: 'Sprint'),
     'team' => (icon: Icons.forum_outlined, selected: Icons.forum_rounded, label: 'Teams'),
+    'assistant' => (icon: Icons.assistant_outlined, selected: Icons.assistant_rounded, label: 'Assistant'),
     _ => (icon: Icons.notifications_none_rounded, selected: Icons.notifications_rounded, label: 'Reminders'),
   };
 
@@ -115,6 +126,7 @@ class _ShellState extends State<Shell> {
     'home' => 'Home',
     'sprint' => 'Daily Sprint',
     'team' => 'Team summary',
+    'assistant' => 'Assistant',
     _ => 'Reminders',
   };
 
@@ -159,6 +171,7 @@ class _ShellState extends State<Shell> {
       return switch (tabs.first) {
         'sprint' => const SprintScreen(),
         'team' => const TeamScreen(),
+        'assistant' => const AssistantScreen(),
         _ => const HomeScreen(),
       };
     }
@@ -172,6 +185,7 @@ class _ShellState extends State<Shell> {
             switch (t) {
               'sprint' => const SprintScreen(),
               'team' => const TeamScreen(),
+              'assistant' => const AssistantScreen(),
               'home' => LandingScreen(onOpenTab: _select),
               _ => const HomeScreen(),
             },

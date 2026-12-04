@@ -72,7 +72,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     await state.updateSettings({'appLock': on});
   }
 
-  int get _featuresOn => (state.remindersOn ? 1 : 0) + (sprint.enabled ? 1 : 0) + (team.enabled ? 1 : 0);
+  int get _featuresOn => (state.remindersOn ? 1 : 0) + (sprint.enabled ? 1 : 0) + (team.enabled ? 1 : 0) + (state.assistantOn ? 1 : 0);
 
   /// Turns a feature on or off. At least one feature stays on.
   Future<void> _setFeature(String key, bool on) async {
@@ -105,6 +105,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
         await state.setRemindersOn(on);
       case 'sprint':
         await sprint.setEnabled(on);
+      case 'assistant':
+        await state.updateSettings({'assistantOn': on});
       case 'team':
         await team.setEnabled(on);
     }
@@ -191,6 +193,29 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 onChanged: (v) => _setFeature('team', v),
                 onSettings: () => _push(context, const TeamSettingsScreen()),
               ),
+              _FeatureCard(
+                icon: Icons.assistant_outlined,
+                color: const Color(0xFF8E44AD),
+                title: 'Assistant',
+                settingsLabel: 'How the assistant works',
+                about: 'Ask by voice or text about your day, add reminders, tasks and notes, set alarms and timers. Runs on this phone.',
+                on: state.assistantOn,
+                onChanged: (v) => _setFeature('assistant', v),
+                onSettings: () => showDialog<void>(
+                  context: context,
+                  builder: (c) => AlertDialog(
+                    title: const Text('Assistant', style: TextStyle(fontSize: 18)),
+                    content: const Text(
+                      'Speech is turned into text by your phone\'s speech recognition (offline when the phone supports it). '
+                      'Common requests are understood by DayMate\'s own rules. Other questions use Gemini Nano on the phone when '
+                      'Android offers it. Answers use only your DayMate data, and nothing is sent anywhere. '
+                      'The conversation is cleared when you close the app.',
+                      style: TextStyle(height: 1.45),
+                    ),
+                    actions: [TextButton(onPressed: () => Navigator.pop(c), child: const Text('OK'))],
+                  ),
+                ),
+              ),
 
               // ---- you ----
               const GroupGap(title: 'You'),
@@ -248,6 +273,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     'reminders' => 'Reminders',
                     'sprint' => 'Daily Sprint',
                     'team' => 'Teams summary',
+                    'assistant' => 'Assistant',
                     'last' => 'The screen I used last',
                     _ => 'Home',
                   },
@@ -260,6 +286,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         if (state.remindersOn) ('reminders', 'Reminders'),
                         if (sprint.enabled) ('sprint', 'Daily Sprint'),
                         if (team.enabled) ('team', 'Teams summary'),
+                        if (state.assistantOn) ('assistant', 'Assistant'),
                         ('last', 'The screen I used last'),
                       ],
                       current: state.setting('startTab', 'home'),
@@ -338,7 +365,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               const SizedBox(height: 24),
               Center(
-                child: Text('DayMate 1.17', style: TextStyle(fontSize: 13, color: grey)),
+                child: Text('DayMate 1.18', style: TextStyle(fontSize: 13, color: grey)),
               ),
             ],
           ),

@@ -4,7 +4,7 @@
 
 ## Download
 
-**[⬇ Download DayMate for Android](https://github.com/arjundastp/personalhelper/raw/main/downloads/DayMate.apk)** (version 1.17, about 20 MB, Android 8.0 or newer)
+**[⬇ Download DayMate for Android](https://github.com/arjundastp/personalhelper/raw/main/downloads/DayMate.apk)** (version 1.18, about 20 MB, Android 8.0 or newer)
 
 - Most phones: [`DayMate.apk`](https://github.com/arjundastp/personalhelper/raw/main/downloads/DayMate.apk)
 - Older or very low-cost phones (32-bit): [`DayMate-older-phones.apk`](https://github.com/arjundastp/personalhelper/raw/main/downloads/DayMate-older-phones.apk)
@@ -64,6 +64,11 @@ On first start, tap **Allow** so reminders can ring and show full screen.
   Home shows "<Month> hours" against the 150 h minimum and 160 h target, what is still needed and the hours per
   remaining working day, with a day-by-day breakdown. Paid leave counts 6.8 h (half day 3.4 h); the month runs up to
   the day before the salary date (last working day; 2nd/4th Saturdays and Sundays off). Toggle in Teams settings.
+- **Assistant (Assistant tab, or the mic on the home-screen widget):** ask by voice or text. It answers from your
+  DayMate data (today's tasks and reminders, hours, Teams summary, goals, notes) and can add reminders, tasks and
+  notes, complete tasks, mark leave, and set alarms and timers in the Clock app, with Undo. Voice uses the phone's
+  speech recognition (offline when supported) and answers spoken questions aloud. Common requests work with
+  DayMate's own rules; other questions use Gemini Nano on the phone when Android offers it. Nothing leaves the phone.
 - **Use any mix of features:** General settings → Features turns Reminders, Daily Sprint and Teams summary on or
   off (at least one stays on). With one feature the app opens straight into it; with two or more, Home comes
   first with a tab for each. Turning Reminders off pauses its alarms; they come back when it is turned on again.

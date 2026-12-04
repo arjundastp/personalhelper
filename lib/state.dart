@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'assistant/assistant_state.dart';
 import 'models.dart';
 import 'native.dart';
 import 'sprint/notes_state.dart';
@@ -36,6 +37,8 @@ class AppState extends ChangeNotifier {
           _debounce = Timer(const Duration(milliseconds: 150), refresh);
         case 'openHistory':
           openHistoryRequests.add(null);
+        case 'aiDownloaded':
+          await AssistantState.instance.refreshAi();
       }
       return null;
     });
@@ -100,6 +103,9 @@ class AppState extends ChangeNotifier {
 
   /// Reminders can be switched off in General settings (alarms pause; reminders are kept).
   bool get remindersOn => setting('remindersOn', true);
+
+  /// The on-phone assistant (Assistant tab and the widget's mic). On by default.
+  bool get assistantOn => setting('assistantOn', true);
 
   Future<void> setRemindersOn(bool on) async {
     await updateSettings({'remindersOn': on});

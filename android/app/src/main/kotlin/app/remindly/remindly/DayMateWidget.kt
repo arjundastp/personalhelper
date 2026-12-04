@@ -180,6 +180,13 @@ class DayMateWidget : AppWidgetProvider() {
                 )
             }
 
+            // Mic: open the assistant, already listening.
+            val ask = Intent(ctx, MainActivity::class.java)
+                .putExtra("openAssistant", true).putExtra("listen", true)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            v.setOnClickPendingIntent(R.id.w_mic, PendingIntent.getActivity(ctx, 7002, ask, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
+            v.setViewVisibility(R.id.w_mic, if (settings.optBoolean("assistantOn", true)) View.VISIBLE else View.GONE)
+
             // Tap anywhere: open DayMate.
             val open = Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
             v.setOnClickPendingIntent(

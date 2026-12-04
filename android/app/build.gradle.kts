@@ -78,6 +78,8 @@ dependencies {
         exclude(group = "com.microsoft.device.display")
     }
     implementation("com.google.mlkit:genai-summarization:1.0.0-beta1")
+    // Assistant: free-form prompts to Gemini Nano on the phone (when the phone supports it).
+    implementation("com.google.mlkit:genai-prompt:1.0.0-beta5")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20250517")
 }
