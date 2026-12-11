@@ -81,7 +81,7 @@ class _BpReportScreenState extends State<BpReportScreen> {
   Widget build(BuildContext context) {
     final s = stats;
     final name = AppState.instance.setting<String>('userName', '').trim();
-    final pages = bpReportPages(s, name: name, now: h.now());
+    final pages = bpReportPages(s, all: h.readings, name: name, now: h.now());
     while (keys.length < pages.length) {
       keys.add(GlobalKey());
     }
@@ -192,8 +192,8 @@ TextStyle _t(double size, {Color color = _ink, FontWeight weight = FontWeight.w4
     TextStyle(fontSize: size, color: color, fontWeight: weight, height: 1.3);
 
 /// The report as A4 pages: summary + charts first, then every reading.
-List<Widget> bpReportPages(BpStats s, {required String name, required DateTime now}) {
-  final pages = <Widget>[_SummaryPage(stats: s, name: name, now: now)];
+List<Widget> bpReportPages(BpStats s, {required List<BpReading> all, required String name, required DateTime now}) {
+  final pages = <Widget>[_SummaryPage(stats: s, all: all, name: name, now: now)];
   final rows = s.readings;
   for (var i = _rowsFirst; i < rows.length || pages.length == 1; i += _rowsPerPage) {
     pages.add(_TablePage(rows: rows.skip(i).take(_rowsPerPage).toList(), continued: i > 0, page: pages.length + 1));
@@ -241,114 +241,282 @@ class _Paper extends StatelessWidget {
 
 class _SummaryPage extends StatelessWidget {
   final BpStats stats;
+  final List<BpReading> all;
   final String name;
   final DateTime now;
-  const _SummaryPage({required this.stats, required this.name, required this.now});
+  const _SummaryPage({required this.stats, required this.all, required this.name, required this.now});
+
+  static const _weekday = ['', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  static const _weekdayFull = ['', 'Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays', 'Sundays'];
 
   @override
   Widget build(BuildContext context) {
     final s = stats;
+    final cmp = BpComparison.of(all, s);
+    final font = Theme.of(context).textTheme.bodyMedium?.fontFamily;
     final df = DateFormat('d MMM yyyy');
     String avg(BpAverage a) => a.count == 0 ? '–' : '${a.text} mmHg';
     String pulse(BpAverage a) => a.pulse == 0 ? '–' : '${a.pulse.round()} bpm';
-    String ext(BpReading? r) => r == null ? '–' : '${r.sys}/${r.dia} mmHg  ·  ${DateFormat('d MMM, h:mm a').format(r.at)}';
+    String ext(BpReading? r) => r == null ? '–' : '${r.sys}/${r.dia}  ·  ${DateFormat('d MMM, h:mm a').format(r.at)}';
     Widget head(String t, {String unit = ''}) => Padding(
-      padding: const EdgeInsets.only(bottom: 4),
+      padding: const EdgeInsets.only(bottom: 3),
       child: Text(
         '${t.toUpperCase()}${unit.isEmpty ? '' : '  $unit'}',
-        style: _t(8.5, color: _muted, weight: FontWeight.w700),
+        style: _t(8, color: _muted, weight: FontWeight.w700),
       ),
     );
-    TableRow row(String a, String b, String c, {bool bold = false}) => TableRow(
+    Widget cell(String t, {bool bold = false, Color color = _ink, double size = 9, TextAlign align = TextAlign.left}) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2.2),
+      child: Text(
+        t,
+        textAlign: align,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: _t(size, color: color, weight: bold ? FontWeight.w700 : FontWeight.w400),
+      ),
+    );
+    TableRow row(List<Widget> cells) => TableRow(
       decoration: const BoxDecoration(
         border: Border(top: BorderSide(color: _line)),
       ),
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          child: Text(a, style: _t(10)),
-        ),
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          child: Text(b, style: _t(10, weight: FontWeight.w700)),
-        ),
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4),
-          child: Text(c, style: _t(10)),
-        ),
-      ],
+      children: cells,
     );
+
+    /// "11/8 mmHg higher in the morning", "4/3 mmHg lower than before", "about the same".
+    String change(({int sys, int dia, int pulse})? d, String higher, String lower) {
+      if (d == null) return 'Not enough readings to compare';
+      if (d.sys.abs() <= 1 && d.dia.abs() <= 1) return 'About the same';
+      final up = d.sys + d.dia >= 0;
+      return '${bpDiffText(d)} mmHg  ·  ${up ? higher : lower}';
+    }
+
+    Widget compare(String title, String a, String b, String result) => Expanded(
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(8, 6, 8, 6),
+        decoration: BoxDecoration(
+          border: Border.all(color: _line),
+          borderRadius: BorderRadius.circular(6),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              title.toUpperCase(),
+              style: _t(7, color: _muted, weight: FontWeight.w700),
+            ),
+            const SizedBox(height: 2),
+            Text(a, maxLines: 1, overflow: TextOverflow.ellipsis, style: _t(8.5)),
+            Text(b, maxLines: 1, overflow: TextOverflow.ellipsis, style: _t(8.5)),
+            const SizedBox(height: 2),
+            Text(result, maxLines: 2, style: _t(8.8, weight: FontWeight.w700)),
+          ],
+        ),
+      ),
+    );
+
+    final prevLabel = '${DateFormat('d MMM').format(cmp.previous.from)}–${DateFormat('d MMM').format(cmp.previous.to)}';
+    final mn = bpDiff(s.morning, s.night);
+    final ext2 = cmp.weekdayExtremes;
+
     return _Paper(
       page: 1,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Blood pressure report', style: _t(19, weight: FontWeight.w800)),
-          const SizedBox(height: 2),
-          Text('${name.isEmpty ? '' : '$name  ·  '}${df.format(s.from)} – ${df.format(s.to)}', style: _t(11, color: _muted)),
-          Text('${s.all.count} readings on ${s.daysWithReadings} of ${s.days} days  ·  generated ${df.format(now)}', style: _t(9, color: _muted)),
-          const SizedBox(height: 12),
-          Table(
-            columnWidths: const {0: FlexColumnWidth(1.25), 1: FlexColumnWidth(1.6), 2: FlexColumnWidth(0.7)},
+          Text('Blood pressure report', style: _t(18, weight: FontWeight.w800)),
+          Text('${name.isEmpty ? '' : '$name  ·  '}${df.format(s.from)} – ${df.format(s.to)}', style: _t(10.5, color: _muted)),
+          Text('${s.all.count} readings on ${s.daysWithReadings} of ${s.days} days  ·  generated ${df.format(now)}', style: _t(8.5, color: _muted)),
+          const SizedBox(height: 8),
+
+          // ---- summary + categories side by side ----
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              TableRow(children: [head('Summary'), head('Blood pressure'), head('Pulse')]),
-              row('Average, all readings', avg(s.all), pulse(s.all)),
-              row('Morning average (${s.morning.count})', avg(s.morning), pulse(s.morning)),
-              row('Night average (${s.night.count})', avg(s.night), pulse(s.night)),
-              row('Highest', ext(s.highest), ''),
-              row('Lowest', ext(s.lowest), ''),
-              row('Pulse range', s.pulseMin == null ? '–' : '${s.pulseMin}–${s.pulseMax} bpm', ''),
-            ],
-          ),
-          const SizedBox(height: 12),
-          head('Readings by category'),
-          for (final c in BpCategory.values)
-            if (s.categories[c]! > 0)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 1.5),
-                child: Row(
+              Expanded(
+                flex: 13,
+                child: Table(
+                  columnWidths: const {0: FlexColumnWidth(1.25), 1: FlexColumnWidth(1.55), 2: FlexColumnWidth(0.6)},
                   children: [
-                    Icon(bpStatusIcon(c), size: 11, color: bpStatusColor(c)),
-                    const SizedBox(width: 5),
-                    Expanded(child: Text('${c.label}   ${c.range}', style: _t(9.5))),
-                    Text('${s.categories[c]}  ·  ${(s.categories[c]! * 100 / s.all.count).round()}%', style: _t(9.5, weight: FontWeight.w700)),
+                    TableRow(children: [head('Summary'), head('Blood pressure'), head('Pulse')]),
+                    row([cell('Average, all (${s.all.count})'), cell(avg(s.all), bold: true), cell(pulse(s.all))]),
+                    row([cell('Morning (${s.morning.count})'), cell(avg(s.morning), bold: true), cell(pulse(s.morning))]),
+                    row([cell('Night (${s.night.count})'), cell(avg(s.night), bold: true), cell(pulse(s.night))]),
+                    row([cell('Highest'), cell(ext(s.highest), bold: true), cell('')]),
+                    row([cell('Lowest'), cell(ext(s.lowest), bold: true), cell('')]),
+                    row([cell('Pulse range'), cell(s.pulseMin == null ? '–' : '${s.pulseMin}–${s.pulseMax} bpm', bold: true), cell('')]),
                   ],
                 ),
               ),
-          if (s.all.count == 0) Text('No readings in this period.', style: _t(9.5, color: _muted)),
-          const SizedBox(height: 12),
+              const SizedBox(width: 16),
+              Expanded(
+                flex: 9,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    head('Readings by category'),
+                    for (final c in BpCategory.values)
+                      if (s.categories[c]! > 0)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 1.6),
+                          child: Row(
+                            children: [
+                              Icon(bpStatusIcon(c), size: 10, color: bpStatusColor(c)),
+                              const SizedBox(width: 4),
+                              Expanded(child: Text(c.label, style: _t(9))),
+                              Text('${s.categories[c]}  ·  ${(s.categories[c]! * 100 / s.all.count).round()}%', style: _t(9, weight: FontWeight.w700)),
+                            ],
+                          ),
+                        ),
+                    if (s.all.count == 0) Text('No readings in this period.', style: _t(9, color: _muted)),
+                    const SizedBox(height: 3),
+                    Text('Normal <120/80 · Elevated 120–129/<80 · Stage 1 130–139 or 80–89 · Stage 2 140+ or 90+', style: _t(7, color: _muted)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+
+          // ---- comparisons ----
+          head('Comparisons', unit: '(mmHg)'),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              compare('Morning vs night', 'Morning: ${s.morning.text}', 'Night: ${s.night.text}', change(mn, 'higher in the morning', 'lower in the morning')),
+              const SizedBox(width: 6),
+              compare(
+                'This period vs the ${s.days} days before',
+                'This period: ${s.all.text}',
+                '$prevLabel: ${cmp.previous.all.text}',
+                change(bpDiff(s.all, cmp.previous.all), 'higher than before', 'lower than before'),
+              ),
+              const SizedBox(width: 6),
+              compare(
+                'Start vs end of period',
+                '${cmp.firstLabel}: ${cmp.firstWeek.text}',
+                '${cmp.lastLabel}: ${cmp.lastWeek.text}',
+                change(bpDiff(cmp.lastWeek, cmp.firstWeek), 'higher at the end', 'lower at the end'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 7),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                flex: 13,
+                child: Table(
+                  columnWidths: const {
+                    0: FlexColumnWidth(0.95),
+                    1: FlexColumnWidth(0.55),
+                    2: FlexColumnWidth(0.8),
+                    3: FlexColumnWidth(0.8),
+                    4: FlexColumnWidth(0.8),
+                    5: FlexColumnWidth(0.6),
+                    6: FlexColumnWidth(0.6),
+                  },
+                  children: [
+                    TableRow(children: [head('Month'), head('Read.'), head('Average'), head('Morning'), head('Night'), head('Pulse'), head('Normal')]),
+                    for (final m in cmp.months)
+                      row([
+                        cell(BpComparison.monthName(m)),
+                        cell('${m.all.count}'),
+                        cell(m.all.text, bold: true),
+                        cell(m.morning.text),
+                        cell(m.night.text),
+                        cell(m.all.pulse == 0 ? '–' : '${m.all.pulse.round()}'),
+                        cell('${m.normalPct}%'),
+                      ]),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                flex: 9,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    head('Day to day'),
+                    Text(
+                      cmp.dayToDay == null
+                          ? 'Not enough days to compare.'
+                          : 'Daily average systolic changes by about ${cmp.dayToDay!.toStringAsFixed(1)} mmHg from one day to the next.',
+                      style: _t(8.6),
+                    ),
+                    if (cmp.sysSd != null)
+                      Text('Spread of readings (SD): ${cmp.sysSd!.toStringAsFixed(1)} / ${cmp.diaSd!.toStringAsFixed(1)} mmHg.', style: _t(8.6)),
+                    if (ext2 != null)
+                      Text(
+                        'Highest on ${_weekdayFull[ext2.high]} (${cmp.weekdays[ext2.high]!.text}), lowest on ${_weekdayFull[ext2.low]} (${cmp.weekdays[ext2.low]!.text}).',
+                        style: _t(8.6),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          head('By day of the week', unit: '(average mmHg · readings)'),
+          Row(
+            children: [
+              for (var d = 1; d <= 7; d++)
+                Expanded(
+                  child: Container(
+                    margin: EdgeInsets.only(right: d == 7 ? 0 : 4),
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    decoration: BoxDecoration(
+                      border: Border.all(color: _line),
+                      borderRadius: BorderRadius.circular(5),
+                    ),
+                    child: Column(
+                      children: [
+                        Text(
+                          _weekday[d],
+                          style: _t(7.5, color: _muted, weight: FontWeight.w700),
+                        ),
+                        Text(cmp.weekdays[d]!.text, style: _t(9, weight: FontWeight.w700)),
+                        Text('${cmp.weekdays[d]!.count}', style: _t(7.5, color: _muted)),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+
+          // ---- charts ----
           head('Blood pressure trend', unit: '(mmHg)'),
-          const BpLegend(colors: BpColors.light, fontSize: 9),
-          const SizedBox(height: 4),
-          SizedBox(
-            height: 205,
-            width: double.infinity,
+          const BpLegend(colors: BpColors.light, fontSize: 8.5),
+          const SizedBox(height: 2),
+          Expanded(
+            flex: 7,
             child: CustomPaint(
+              size: Size.infinite,
               painter: BpChartPainter(
                 readings: s.readings,
                 from: s.from,
                 to: s.to,
                 series: BpSeries.pressure,
                 colors: BpColors.light,
-                textScale: 0.85,
-                fontFamily: Theme.of(context).textTheme.bodyMedium?.fontFamily,
+                textScale: 0.8,
+                fontFamily: font,
               ),
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 4),
           head('Pulse', unit: '(bpm)'),
-          SizedBox(
-            height: 105,
-            width: double.infinity,
+          Expanded(
+            flex: 3,
             child: CustomPaint(
+              size: Size.infinite,
               painter: BpChartPainter(
                 readings: s.readings,
                 from: s.from,
                 to: s.to,
                 series: BpSeries.pulse,
                 colors: BpColors.light,
-                textScale: 0.85,
-                fontFamily: Theme.of(context).textTheme.bodyMedium?.fontFamily,
+                textScale: 0.8,
+                fontFamily: font,
               ),
             ),
           ),

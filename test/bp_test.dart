@@ -64,4 +64,33 @@ void main() {
     final csv = bpCsv([x]);
     expect(csv.split('\n')[1], '2026-12-03,07:05,Morning,128,84,71,"High · stage 1","after ""coffee"""');
   });
+
+  test('comparisons: morning vs night, previous period, first vs last week, months, weekdays, variability', () {
+    final all = <BpReading>[];
+    var id = 1;
+    // Oct 2026: higher (140/90 mornings, 130/85 nights); Nov 1–30: improving from 136 to 122 mornings, nights 10/6 lower.
+    for (var d = 1; d <= 31; d++) {
+      all.add(r(id++, '2026-10-${d.toString().padLeft(2, '0')} 07:00', 140, 90, 75));
+      all.add(r(id++, '2026-10-${d.toString().padLeft(2, '0')} 21:00', 130, 85, 72));
+    }
+    for (var d = 1; d <= 30; d++) {
+      final m = 136 - ((d - 1) * 14 / 29).round();
+      all.add(r(id++, '2026-11-${d.toString().padLeft(2, '0')} 07:00', m, 86, 70));
+      all.add(r(id++, '2026-11-${d.toString().padLeft(2, '0')} 21:00', m - 10, 80, 66));
+    }
+    final s = BpStats.of(all, DateTime(2026, 11, 1), DateTime(2026, 11, 30));
+    final c = BpComparison.of(all, s);
+    expect(bpDiffText(bpDiff(s.morning, s.night)!), '+10/+6');
+    expect(c.previous.all.count, 60, reason: 'the 30 days before: 1–31 Oct minus 1 Oct');
+    expect(bpDiff(s.all, c.previous.all)!.sys, lessThan(0), reason: 'November is lower than October');
+    expect(c.firstLabel, '1 Nov–7 Nov');
+    expect(c.lastLabel, '24 Nov–30 Nov');
+    expect(c.firstWeek.sys, greaterThan(c.lastWeek.sys));
+    expect(c.months.map((m) => '${m.month}'), ['10', '11'], reason: 'the period month plus earlier months with data');
+    expect(c.months.first.all.text, '135/88');
+    expect(c.weekdays.values.where((a) => a.count > 0).length, 7);
+    expect(c.sysSd, isNotNull);
+    expect(c.dayToDay, closeTo(14 / 29, 0.2), reason: 'daily averages fall by about half a point a day');
+    expect(bpDiffText((sys: 0, dia: -3, pulse: 0)), '0/−3');
+  });
 }

@@ -136,15 +136,15 @@ bool healthOn = false;
 Map<String, dynamic> healthJson() {
   final rs = <Map<String, dynamic>>[];
   var id = 1;
-  for (var d = 29; d >= 0; d--) {
+  for (var d = 74; d >= 0; d--) {
     final day = ago(d);
     for (final night in [false, true]) {
       if (d == 0 && night) continue; // tonight not logged yet
       if (d == 12 && !night) continue; // a missed morning
       final wobble = ((d * 37 + (night ? 11 : 0)) % 13) - 6;
-      final trend = (29 - d) * -0.25; // slowly improving
-      final sys = (night ? 124 : 134) + wobble + trend.round() + (d == 20 && !night ? 14 : 0);
-      final dia = (night ? 79 : 86) + (wobble / 2).round() + (trend / 2).round() + (d == 20 && !night ? 6 : 0);
+      final trend = (74 - d) * -0.2; // slowly improving over ~2.5 months
+      final sys = (night ? 128 : 140) + wobble + trend.round() + (d == 20 && !night ? 14 : 0);
+      final dia = (night ? 81 : 89) + (wobble / 2).round() + (trend / 2).round() + (d == 20 && !night ? 6 : 0);
       final at = DateTime(day.year, day.month, day.day, night ? 21 : 7, night ? 40 : 15 + (d % 4) * 5);
       rs.add({'id': id++, 'at': at.millisecondsSinceEpoch, 'sys': sys, 'dia': dia, 'pulse': 68 + ((d * 7) % 9) - (night ? 3 : 0),
         'slot': night ? 'night' : 'morning', 'note': d == 20 && !night ? 'Before medicine, slept badly' : (d == 6 && night ? 'After walk' : '')});
@@ -407,7 +407,7 @@ void main() {
         await t.runAsync(() => AppState.instance.init());
         final h = HealthState.instance;
         final s = BpStats.of(h.readings, DateTime.now().subtract(const Duration(days: 29)), DateTime.now());
-        final pages = bpReportPages(s, name: 'Arjun', now: DateTime.now());
+        final pages = bpReportPages(s, all: h.readings, name: 'Arjun', now: DateTime.now());
         t.view.physicalSize = const Size(595 * 2, 842 * 2);
         t.view.devicePixelRatio = 2;
         for (var i = 0; i < 2; i++) {

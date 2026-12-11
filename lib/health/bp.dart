@@ -1,6 +1,8 @@
 /// Blood pressure readings: model, categories and statistics. Pure Dart (unit-tested).
 library;
 
+import 'dart:math' as math;
+
 /// When in the day a reading was taken.
 abstract class BpSlot {
   static const morning = 'morning';
@@ -202,4 +204,150 @@ String bpCsv(List<BpReading> rs) {
     );
   }
   return b.toString();
+}
+
+// ================================================================ comparisons
+
+/// Difference between two averages (a − b), or null when either side has no readings.
+({int sys, int dia, int pulse})? bpDiff(BpAverage a, BpAverage b) {
+  if (a.count == 0 || b.count == 0) return null;
+  return (sys: (a.sys - b.sys).round(), dia: (a.dia - b.dia).round(), pulse: a.pulse == 0 || b.pulse == 0 ? 0 : (a.pulse - b.pulse).round());
+}
+
+/// "+11/+8", "−4/−3", "0/+1".
+String bpDiffText(({int sys, int dia, int pulse}) d) {
+  String f(int v) => v > 0 ? '+$v' : (v < 0 ? '−${-v}' : '0');
+  return '${f(d.sys)}/${f(d.dia)}';
+}
+
+class BpMonth {
+  final int year, month;
+  final BpAverage all, morning, night;
+  final int normalPct; // share of readings in the Normal range
+  const BpMonth(this.year, this.month, this.all, this.morning, this.night, this.normalPct);
+}
+
+/// Comparisons for the doctor's report: morning vs night, this period vs the one before,
+/// start vs end of the period, month by month, by weekday, and day-to-day variability.
+class BpComparison {
+  final BpStats stats;
+  final BpStats previous; // the same number of days just before
+  final BpAverage firstWeek, lastWeek; // first / last 7 days of the period (or halves when shorter than 14 days)
+  final String firstLabel, lastLabel;
+  final List<BpMonth> months; // oldest first; at least the months of the period, up to 3 when data allows
+  final Map<int, BpAverage> weekdays; // 1 = Monday … 7 = Sunday
+  final double? sysSd, diaSd; // spread of single readings
+  final double? dayToDay; // average change in daily systolic average between consecutive days with readings
+
+  BpComparison._(
+    this.stats,
+    this.previous,
+    this.firstWeek,
+    this.lastWeek,
+    this.firstLabel,
+    this.lastLabel,
+    this.months,
+    this.weekdays,
+    this.sysSd,
+    this.diaSd,
+    this.dayToDay,
+  );
+
+  factory BpComparison.of(List<BpReading> all, BpStats s) {
+    final prevTo = s.from.subtract(const Duration(days: 1));
+    final previous = BpStats.of(all, prevTo.subtract(Duration(days: s.days - 1)), prevTo);
+
+    final span = s.days >= 14 ? 7 : (s.days / 2).ceil();
+    final firstEnd = s.from.add(Duration(days: span - 1));
+    final lastStart = s.to.subtract(Duration(days: span - 1));
+    bool inDays(BpReading r, DateTime a, DateTime b) {
+      final d = DateTime(r.at.year, r.at.month, r.at.day);
+      return !d.isBefore(a) && !d.isAfter(b);
+    }
+
+    final firstWeek = BpAverage.of(s.readings.where((r) => inDays(r, s.from, firstEnd)));
+    final lastWeek = BpAverage.of(s.readings.where((r) => inDays(r, lastStart, s.to)));
+
+    // Months touched by the period, plus earlier months (up to 3 in total) when there is data for them.
+    final months = <BpMonth>[];
+    var y = s.to.year, m = s.to.month;
+    while (months.length < 6) {
+      final inMonth = all.where((r) => r.at.year == y && r.at.month == m).toList();
+      final first = DateTime(y, m);
+      final touched = !DateTime(y, m + 1).isBefore(s.from) && !first.isAfter(s.to);
+      if (!touched && (inMonth.isEmpty || months.length >= 3)) break;
+      if (inMonth.isNotEmpty) {
+        final normal = inMonth.where((r) => r.category == BpCategory.normal).length;
+        months.insert(
+          0,
+          BpMonth(
+            y,
+            m,
+            BpAverage.of(inMonth),
+            BpAverage.of(inMonth.where((r) => r.slot == BpSlot.morning)),
+            BpAverage.of(inMonth.where((r) => r.slot == BpSlot.night)),
+            (normal * 100 / inMonth.length).round(),
+          ),
+        );
+      }
+      m--;
+      if (m == 0) {
+        m = 12;
+        y--;
+      }
+    }
+
+    final weekdays = {for (var d = 1; d <= 7; d++) d: BpAverage.of(s.readings.where((r) => r.at.weekday == d))};
+
+    double? sd(List<int> v) {
+      if (v.length < 2) return null;
+      final mean = v.reduce((a, b) => a + b) / v.length;
+      var sum = 0.0;
+      for (final x in v) {
+        sum += (x - mean) * (x - mean);
+      }
+      return math.sqrt(sum / (v.length - 1));
+    }
+
+    final byDay = <DateTime, List<int>>{};
+    for (final r in s.readings) {
+      byDay.putIfAbsent(DateTime(r.at.year, r.at.month, r.at.day), () => []).add(r.sys);
+    }
+    final dailyAvg = (byDay.entries.toList()..sort((a, b) => a.key.compareTo(b.key))).map((e) => e.value.reduce((a, b) => a + b) / e.value.length).toList();
+    double? d2d;
+    if (dailyAvg.length >= 2) {
+      var total = 0.0;
+      for (var i = 1; i < dailyAvg.length; i++) {
+        total += (dailyAvg[i] - dailyAvg[i - 1]).abs();
+      }
+      d2d = total / (dailyAvg.length - 1);
+    }
+
+    String label(DateTime a, DateTime b) => '${_d(a)}–${_d(b)}';
+    return BpComparison._(
+      s,
+      previous,
+      firstWeek,
+      lastWeek,
+      label(s.from, firstEnd),
+      label(lastStart, s.to),
+      months,
+      weekdays,
+      sd(s.readings.map((r) => r.sys).toList()),
+      sd(s.readings.map((r) => r.dia).toList()),
+      d2d,
+    );
+  }
+
+  static const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  static String _d(DateTime d) => '${d.day} ${_months[d.month - 1]}';
+  static String monthName(BpMonth m) => '${_months[m.month - 1]} ${m.year}';
+
+  /// Weekdays with the highest and lowest average systolic (only days with readings).
+  ({int high, int low})? get weekdayExtremes {
+    final days = weekdays.entries.where((e) => e.value.count > 0).toList();
+    if (days.length < 2) return null;
+    days.sort((a, b) => a.value.sys.compareTo(b.value.sys));
+    return (high: days.last.key, low: days.first.key);
+  }
 }

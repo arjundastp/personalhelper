@@ -4,7 +4,7 @@
 
 ## Download
 
-**[⬇ Download DayMate for Android](https://github.com/arjundastp/personalhelper/raw/main/downloads/DayMate.apk)** (version 1.19, about 20 MB, Android 8.0 or newer)
+**[⬇ Download DayMate for Android](https://github.com/arjundastp/personalhelper/raw/main/downloads/DayMate.apk)** (version 1.20, about 20 MB, Android 8.0 or newer)
 
 - Most phones: [`DayMate.apk`](https://github.com/arjundastp/personalhelper/raw/main/downloads/DayMate.apk)
 - Older or very low-cost phones (32-bit): [`DayMate-older-phones.apk`](https://github.com/arjundastp/personalhelper/raw/main/downloads/DayMate-older-phones.apk)
@@ -68,7 +68,9 @@ On first start, tap **Allow** so reminders can ring and show full screen.
   morning and night (big number pad, or by voice: "BP 128 over 84 pulse 72"), with reminders at 8 AM and 9 PM that
   are skipped once logged. Trends for 7/30/90 days or all: morning and night averages, a systolic/diastolic chart
   with 130/80 guides, a pulse chart and readings by category (2017 ACC/AHA ranges, for information only).
-  **Report for your doctor:** a PDF with a one-page summary (averages, highest/lowest, categories, trend charts)
+  **Report for your doctor:** a PDF with a one-page summary (averages, highest/lowest, categories, comparisons:
+  morning vs night, this period vs the one before, start vs end, month by month, by weekday and day-to-day change;
+  trend charts)
   followed by every reading with date, time, BP, pulse and notes; preview it, then share (WhatsApp, Gmail …) or
   save it, or export a CSV spreadsheet. Readings stay on the phone and are included in backups.
 - **Assistant (Assistant tab, or the mic on the home-screen widget):** ask by voice or text. It answers from your
