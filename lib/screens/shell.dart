@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../assistant/assistant_screen.dart';
 import '../assistant/assistant_state.dart';
+import '../health/health_screen.dart';
+import '../health/health_state.dart';
 import '../sprint/review_screen.dart';
 import '../sprint/sprint_screen.dart';
 import '../sprint/sprint_state.dart';
@@ -24,12 +26,19 @@ class _ShellState extends State<Shell> {
   final app = AppState.instance;
   final sprint = SprintState.instance;
   final team = TeamState.instance;
+  final health = HealthState.instance;
   late String tab = _startTab();
 
   /// Features that are on (any mix of Reminders, Daily Sprint and Teams). With one feature it is shown
   /// on its own; with two or more, Home comes first and each feature gets a tab.
   List<String> get _tabs {
-    final on = [if (app.remindersOn) 'reminders', if (sprint.enabled) 'sprint', if (team.enabled) 'team', if (app.assistantOn) 'assistant'];
+    final on = [
+      if (app.remindersOn) 'reminders',
+      if (sprint.enabled) 'sprint',
+      if (team.enabled) 'team',
+      if (health.enabled) 'health',
+      if (app.assistantOn) 'assistant',
+    ];
     if (on.isEmpty) return ['reminders'];
     return on.length == 1 ? on : ['home', ...on];
   }
@@ -57,6 +66,7 @@ class _ShellState extends State<Shell> {
     app.addListener(_onExtras);
     sprint.addListener(_onExtras);
     team.addListener(_onExtras);
+    health.addListener(_onExtras);
     WidgetsBinding.instance.addPostFrameCallback((_) => _handleOpen());
   }
 
@@ -66,6 +76,7 @@ class _ShellState extends State<Shell> {
     app.removeListener(_onExtras);
     sprint.removeListener(_onExtras);
     team.removeListener(_onExtras);
+    health.removeListener(_onExtras);
     super.dispose();
   }
 
@@ -84,6 +95,17 @@ class _ShellState extends State<Shell> {
   void _handleOpen() {
     final action = app.pendingOpen;
     if (action == null || !mounted) return;
+    if (action.startsWith('healthLog')) {
+      if (!health.enabled) return;
+      app.pendingOpen = null;
+      Navigator.of(context).popUntil((r) => r.isFirst);
+      _select('health');
+      final slot = action.contains(':') ? action.split(':').last : null;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) showBpEntry(context, slot: slot);
+      });
+      return;
+    }
     if (action == 'assistant' || action == 'assistantVoice') {
       if (!app.assistantOn) return;
       app.pendingOpen = null;
@@ -118,6 +140,7 @@ class _ShellState extends State<Shell> {
     'sprint' => (icon: Icons.assignment_outlined, selected: Icons.assignment_turned_in_rounded, label: 'Sprint'),
     'team' => (icon: Icons.forum_outlined, selected: Icons.forum_rounded, label: 'Teams'),
     'assistant' => (icon: Icons.assistant_outlined, selected: Icons.assistant_rounded, label: 'Assistant'),
+    'health' => (icon: Icons.monitor_heart_outlined, selected: Icons.monitor_heart_rounded, label: 'Health'),
     _ => (icon: Icons.notifications_none_rounded, selected: Icons.notifications_rounded, label: 'Reminders'),
   };
 
@@ -127,6 +150,7 @@ class _ShellState extends State<Shell> {
     'sprint' => 'Daily Sprint',
     'team' => 'Team summary',
     'assistant' => 'Assistant',
+    'health' => 'Health',
     _ => 'Reminders',
   };
 
@@ -172,6 +196,7 @@ class _ShellState extends State<Shell> {
         'sprint' => const SprintScreen(),
         'team' => const TeamScreen(),
         'assistant' => const AssistantScreen(),
+        'health' => const HealthScreen(),
         _ => const HomeScreen(),
       };
     }
@@ -186,6 +211,7 @@ class _ShellState extends State<Shell> {
               'sprint' => const SprintScreen(),
               'team' => const TeamScreen(),
               'assistant' => const AssistantScreen(),
+              'health' => const HealthScreen(),
               'home' => LandingScreen(onOpenTab: _select),
               _ => const HomeScreen(),
             },

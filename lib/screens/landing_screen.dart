@@ -11,6 +11,9 @@ import '../native.dart';
 import '../team/hours_card.dart';
 import '../team/team_state.dart';
 import '../widgets_pin.dart';
+import '../health/bp.dart';
+import '../health/health_screen.dart' show showBpEntry;
+import '../health/health_state.dart';
 import 'history_screen.dart';
 import 'settings_screen.dart';
 
@@ -137,6 +140,25 @@ class LandingScreen extends StatelessWidget {
             title: '${actions.length - 3} more from Teams',
             subtitle: 'Open the Team summary',
             onTap: () => onOpenTab('team'),
+          ),
+        );
+      }
+    }
+
+    // Blood pressure readings due today and not logged yet.
+    final health = HealthState.instance;
+    if (health.enabled) {
+      final minute = now.hour * 60 + now.minute;
+      for (final (slot, on, due) in [(BpSlot.morning, health.morningOn, health.morningMin), (BpSlot.night, health.nightOn, health.nightMin)]) {
+        if (!on || minute < due || health.todayIn(slot) != null) continue;
+        if (slot == BpSlot.morning && now.hour >= 12) continue; // the morning window has passed
+        out.add(
+          _AttentionRow(
+            icon: Icons.monitor_heart_outlined,
+            color: const Color(0xFFDC3C3D),
+            title: '${BpSlot.label(slot)} blood pressure not logged yet',
+            subtitle: 'Tap to log it now',
+            onTap: () => showBpEntry(context, slot: slot),
           ),
         );
       }
@@ -500,6 +522,23 @@ class _Glance extends StatelessWidget {
               : '$done of ${list.length} tasks done',
           value: list.isEmpty && leave == null ? 'Tap to plan your day' : (sprint.streak > 1 ? '${sprint.streak}-day streak' : ''),
           onTap: () => onOpenTab('sprint'),
+        ),
+      );
+    }
+    final health = HealthState.instance;
+    if (health.enabled) {
+      String part(String slot) {
+        final r = health.todayIn(slot);
+        return '${BpSlot.label(slot)} ${r == null ? '–' : '${r.sys}/${r.dia}'}';
+      }
+
+      final last = health.latest;
+      rows.add(
+        _GlanceRow(
+          icon: Icons.monitor_heart_outlined,
+          title: 'Blood pressure: ${part(BpSlot.morning)} · ${part(BpSlot.night)}',
+          value: last == null ? 'No readings yet · tap to start' : 'Last ${last.sys}/${last.dia} · ${last.category.label}',
+          onTap: () => onOpenTab('health'),
         ),
       );
     }

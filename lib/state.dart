@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import 'assistant/assistant_state.dart';
+import 'health/health_state.dart';
 import 'models.dart';
 import 'native.dart';
 import 'sprint/notes_state.dart';
@@ -58,6 +59,7 @@ class AppState extends ChangeNotifier {
       permissions = results[3] as Map<String, bool>;
       await SprintState.instance.load();
       await TeamState.instance.load();
+      await HealthState.instance.load();
       if (NotesState.instance.loaded) await NotesState.instance.load();
       pendingOpen = await Native.takeLaunchAction() ?? pendingOpen;
     } catch (_) {}

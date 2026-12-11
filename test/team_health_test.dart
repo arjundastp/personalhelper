@@ -13,6 +13,8 @@ void main() {
   TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
       .setMockMethodCallHandler(const MethodChannel('remindly/native'), (call) async => null);
 
+  final y = DateTime.now().subtract(const Duration(days: 1));
+  final yesterday = '${y.year}-${y.month.toString().padLeft(2, '0')}-${y.day.toString().padLeft(2, '0')}';
   late HttpServer server;
   setUp(() async {
     server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
@@ -23,7 +25,7 @@ void main() {
       } else if (req.uri.path == '/summaries') {
         final ok = req.headers.value('authorization') == 'Bearer good-key';
         req.response.statusCode = ok ? 200 : 401;
-        req.response.write(ok ? jsonEncode([{'date': '2026-11-29', 'highlights': ['x'], 'actions': [], 'chats': []}]) : '{"error":"unauthorised"}');
+        req.response.write(ok ? jsonEncode([{'date': yesterday, 'highlights': ['x'], 'actions': [], 'chats': []}]) : '{"error":"unauthorised"}');
       } else {
         req.response.statusCode = 404;
       }
@@ -66,6 +68,6 @@ void main() {
     final t = TeamState.forTest()..enabled = true;
     expect(await t.connectEndpoint('http://127.0.0.1:${server.port}/', 'good-key'), isNull);
     expect(t.serverOk, isTrue);
-    expect(t.summaries.single.date, '2026-11-29');
+    expect(t.summaries.single.date, yesterday);
   });
 }

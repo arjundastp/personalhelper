@@ -1,6 +1,8 @@
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../health/bp.dart';
+import '../health/health_state.dart';
 import '../models.dart';
 import '../native.dart';
 import '../sprint/notes_state.dart';
@@ -38,6 +40,7 @@ class AssistantState extends ChangeNotifier {
   SprintState get _sprint => SprintState.instance;
   TeamState get _team => TeamState.instance;
   NotesState get _notes => NotesState.instance;
+  HealthState get _health => HealthState.instance;
 
   Future<void> refreshAi() async {
     try {
@@ -129,6 +132,7 @@ note <text>
 set an alarm for <h:mm am/pm>
 set a timer for <n> minutes
 mark today|tomorrow as leave|half day
+bp <systolic> over <diastolic> pulse <n>
 Otherwise reply "ANSWER: " and at most 3 short sentences, using ONLY the data below. If the data does not say, say you don't know.
 DATA:
 ${context()}
@@ -189,6 +193,12 @@ USER: $text''';
       }
       final ts = _team.latestTimesheet;
       if (ts != null) b.writeln('Hours: ${_hoursLine(computeHours(ts, t))}');
+    }
+    if (_health.enabled && _health.latest != null) {
+      final l = _health.latest!;
+      final s7 = _health.stats(7);
+      b.writeln('Blood pressure: latest ${l.sys}/${l.dia} pulse ${l.pulse} (${l.category.label}) on ${DateFormat('EEE d MMM h:mm a').format(l.at)}; '
+          '7-day morning avg ${s7.morning.text}, night avg ${s7.night.text}.');
     }
     final notes = _notes.sorted.where((n) => !n.isEmpty).take(4);
     for (final n in notes) {
@@ -277,6 +287,17 @@ USER: $text''';
           '$day is marked as $what.${moved > 0 ? ' $moved open task${moved == 1 ? ' was' : 's were'} moved to the next work day.' : ''}',
           done: 'Leave marked',
           undo: before == null && moved == 0 ? () => _sprint.clearLeave(key) : null,
+        );
+
+      case LogBp(:final sys, :final dia, :final pulse):
+        if (!_health.enabled) return AssistantMessage.reply('Health is turned off. Turn it on in General settings to log blood pressure.');
+        final problem = checkReading(sys, dia, pulse == 0 ? null : pulse);
+        if (problem != null) return AssistantMessage.reply('That reading looks off: $problem');
+        final r = await _health.add(sys: sys, dia: dia, pulse: pulse, at: now());
+        return AssistantMessage.reply(
+          'Logged ${BpSlot.label(r.slot).toLowerCase()} blood pressure $sys/$dia${pulse > 0 ? ', pulse $pulse' : ''}. That is in the "${r.category.label}" range.',
+          done: 'Reading saved',
+          undo: () => _health.delete(r.id),
         );
 
       case Ask(:final topic):
@@ -436,10 +457,20 @@ USER: $text''';
         if (list.isEmpty) return 'No notes yet. Say "note …" to add one.';
         return 'Latest notes: ${list.map((n) => n.title.isNotEmpty ? n.title : n.text.split('\n').first).join('; ')}.';
 
+      case Topic.bp:
+        if (!_health.enabled) return 'Health is turned off. Turn it on in General settings to track blood pressure.';
+        final last = _health.latest;
+        if (last == null) return 'No blood pressure readings yet. Say "BP 120 over 80 pulse 72" to log one.';
+        final s = _health.stats(7);
+        final avg = s.all.count == 0
+            ? ''
+            : ' Last 7 days: morning ${s.morning.text}, night ${s.night.text}${s.all.pulse > 0 ? ', pulse ${s.all.pulse.round()}' : ''}.';
+        return 'Latest: ${last.sys}/${last.dia}${last.pulse > 0 ? ', pulse ${last.pulse}' : ''} (${last.category.label}), ${_time(last.at)}.$avg';
+
       case Topic.help:
         return 'I can answer from your DayMate data and do simple things. Try: "what\'s on today", "remind me to call Mom at 6 pm", '
             '"add review PR to today", "mark the slides task done", "note: …", "set an alarm for 6:30 am", "set a timer for 10 minutes", '
-            '"how many hours do I need", "what did Ravi ask me".';
+            '"how many hours do I need", "what did Ravi ask me", "BP 128 over 84 pulse 72".';
     }
   }
 }

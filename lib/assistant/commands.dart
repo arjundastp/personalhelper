@@ -55,7 +55,13 @@ class MarkLeave extends Command {
   const MarkLeave(this.date, this.type);
 }
 
-enum Topic { today, tomorrow, reminders, hours, teams, goals, notes, help }
+/// "BP 128 over 84 pulse 72", "log blood pressure 130/85, heart rate 70".
+class LogBp extends Command {
+  final int sys, dia, pulse; // pulse 0 = not given
+  const LogBp(this.sys, this.dia, this.pulse);
+}
+
+enum Topic { today, tomorrow, reminders, hours, teams, goals, notes, bp, help }
 
 /// A question answered from your DayMate data.
 class Ask extends Command {
@@ -224,6 +230,18 @@ Command parse(String input, DateTime now) {
   if (s.isEmpty) return const Ask(Topic.help);
   final today = DateTime(now.year, now.month, now.day);
 
+  // ---- blood pressure ----
+  final bp =
+      RegExp(
+        r'^(?:log |add |record |save |my )?(?:bp|b\.p\.?|blood pressure)(?: is| was| reading| today)?:? (\d{2,3}) ?(?:/|over|by|and|,| ) ?(\d{2,3})(?:[ ,]+(?:mmhg)?)?(?:[ ,]*(?:and )?(?:pulse|heart rate|hr|bpm)(?: is| of| rate)?:? (\d{2,3}))?(?: bpm)?$',
+      ).firstMatch(s) ??
+      RegExp(r'^(\d{2,3}) ?(?:/|over) ?(\d{2,3})(?:[ ,]+(?:pulse|heart rate|hr)? ?(\d{2,3}))?(?: bpm)?$').firstMatch(s);
+  if (bp != null) {
+    final sys = int.parse(bp.group(1)!), dia = int.parse(bp.group(2)!);
+    final pulse = int.tryParse(bp.group(3) ?? '') ?? 0;
+    if (sys > dia) return LogBp(sys, dia, pulse);
+  }
+
   // ---- timers ----
   final timer = RegExp(r'^(set |start |put )?(a |an )?(?:timer (?:for |of )?(.+?)|(.+?) timer)(?: (?:for|called|named) (.+))?$').firstMatch(s);
   if (timer != null) {
@@ -305,6 +323,7 @@ Command parse(String input, DateTime now) {
   }
 
   // ---- questions ----
+  if (RegExp(r'\b(bp|blood pressure|heart rate|pulse rate|my pulse|pressure)\b').hasMatch(s)) return const Ask(Topic.bp);
   if (RegExp(r'\b(hours?|timesheet|time sheet|salary)\b').hasMatch(s)) return const Ask(Topic.hours);
   final teamsWords = RegExp(r'\b(teams|email|mail|inbox|attention|ask(ed)? me|action items?|pending for me|need(s)? me|pulse|chats?|messages?)\b');
   if (teamsWords.hasMatch(s)) return const Ask(Topic.teams);

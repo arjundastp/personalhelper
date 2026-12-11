@@ -93,6 +93,7 @@ object Scheduler {
     fun resync(ctx: Context, ringMissed: Boolean) {
         Sprint.arm(ctx)
         TeamAlert.arm(ctx)
+        Health.arm(ctx)
         val now = System.currentTimeMillis()
         var delay = 3_000L
         for (r in Store.reminders(ctx)) {
@@ -146,6 +147,7 @@ class AlarmReceiver : BroadcastReceiver() {
         val dueAt = intent.getLongExtra("dueAt", System.currentTimeMillis())
         if (kind.startsWith("sprint_")) { Sprint.onFired(ctx, kind); return }
         if (kind == TeamAlert.KIND) { TeamAlert.onFired(ctx, goAsync()); return }
+        if (kind.startsWith("health_")) { Health.onFired(ctx, kind); return }
         if (id < 0 && kind != "test") return
         val req = if (kind == "test") RingRequest.test(ctx) else Scheduler.onFired(ctx, id, kind, dueAt)
         req?.let { AlarmService.ring(ctx, it) }

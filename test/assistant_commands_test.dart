@@ -78,6 +78,20 @@ void main() {
     });
   });
 
+  group('blood pressure', () {
+    test('logging in different ways', () {
+      LogBp b(String x) => p<LogBp>(x);
+      expect([b('BP 128 over 84 pulse 72').sys, b('BP 128 over 84 pulse 72').dia, b('BP 128 over 84 pulse 72').pulse], [128, 84, 72]);
+      expect(b('log blood pressure 130/85, heart rate 70').pulse, 70);
+      expect(b('my bp is 118/76').pulse, 0);
+      expect(b('120/80 pulse 65').sys, 120);
+    });
+    test('questions about it', () {
+      expect(p<Ask>("what's my blood pressure").topic, Topic.bp);
+      expect(p<Ask>('how is my bp this week').topic, Topic.bp);
+    });
+  });
+
   group('questions', () {
     test('topics', () {
       expect(p<Ask>("what's on today").topic, Topic.today);

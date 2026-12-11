@@ -157,6 +157,18 @@ object Store {
         persist(ctx)
     }
 
+    // ---------------- health ----------------
+
+    /** Blood pressure readings and reminder settings, written by the Flutter side. */
+    fun health(ctx: Context): JSONObject = synchronized(lock) {
+        JSONObject((root(ctx).optJSONObject("health") ?: JSONObject()).toString())
+    }
+
+    fun saveHealth(ctx: Context, data: JSONObject) = synchronized(lock) {
+        root(ctx).put("health", data)
+        persist(ctx)
+    }
+
     // ---------------- history ----------------
 
     /** status: done | snoozed | auto_snoozed | missed */

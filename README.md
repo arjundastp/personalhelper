@@ -4,7 +4,7 @@
 
 ## Download
 
-**[⬇ Download DayMate for Android](https://github.com/arjundastp/personalhelper/raw/main/downloads/DayMate.apk)** (version 1.18, about 20 MB, Android 8.0 or newer)
+**[⬇ Download DayMate for Android](https://github.com/arjundastp/personalhelper/raw/main/downloads/DayMate.apk)** (version 1.19, about 20 MB, Android 8.0 or newer)
 
 - Most phones: [`DayMate.apk`](https://github.com/arjundastp/personalhelper/raw/main/downloads/DayMate.apk)
 - Older or very low-cost phones (32-bit): [`DayMate-older-phones.apk`](https://github.com/arjundastp/personalhelper/raw/main/downloads/DayMate-older-phones.apk)
@@ -64,6 +64,13 @@ On first start, tap **Allow** so reminders can ring and show full screen.
   Home shows "<Month> hours" against the 150 h minimum and 160 h target, what is still needed and the hours per
   remaining working day, with a day-by-day breakdown. Paid leave counts 6.8 h (half day 3.4 h); the month runs up to
   the day before the salary date (last working day; 2nd/4th Saturdays and Sundays off). Toggle in Teams settings.
+- **Health: blood pressure (optional, General settings → Features → Health):** log systolic, diastolic and pulse
+  morning and night (big number pad, or by voice: "BP 128 over 84 pulse 72"), with reminders at 8 AM and 9 PM that
+  are skipped once logged. Trends for 7/30/90 days or all: morning and night averages, a systolic/diastolic chart
+  with 130/80 guides, a pulse chart and readings by category (2017 ACC/AHA ranges, for information only).
+  **Report for your doctor:** a PDF with a one-page summary (averages, highest/lowest, categories, trend charts)
+  followed by every reading with date, time, BP, pulse and notes; preview it, then share (WhatsApp, Gmail …) or
+  save it, or export a CSV spreadsheet. Readings stay on the phone and are included in backups.
 - **Assistant (Assistant tab, or the mic on the home-screen widget):** ask by voice or text. It answers from your
   DayMate data (today's tasks and reminders, hours, Teams summary, goals, notes) and can add reminders, tasks and
   notes, complete tasks, mark leave, and set alarms and timers in the Clock app, with Undo. Voice uses the phone's

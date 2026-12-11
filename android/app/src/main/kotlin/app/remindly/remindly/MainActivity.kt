@@ -30,6 +30,7 @@ class MainActivity : FlutterFragmentActivity() {
     private var pendingPick: MethodChannel.Result? = null
     private var pendingBackup: MethodChannel.Result? = null
     private var pendingSpeech: MethodChannel.Result? = null
+    private var pendingSave: Pair<MethodChannel.Result, String>? = null
     private var pendingNotifPermission: MethodChannel.Result? = null
 
     companion object {
@@ -38,6 +39,7 @@ class MainActivity : FlutterFragmentActivity() {
         private const val REQ_BACKUP = 7003
         private const val REQ_RESTORE = 7004
         private const val REQ_SPEECH = 7005
+        private const val REQ_SAVE_FILE = 7006
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -75,6 +77,9 @@ class MainActivity : FlutterFragmentActivity() {
             // Opening the review answers the evening alert, so stop it ringing.
             if (AlarmService.current?.id == Sprint.RING_ID) AlarmService.send(this, AlarmService.ACTION_DISMISS)
             i.removeExtra("openSprintReview")
+        } else if (i?.getStringExtra("openHealthLog") != null) {
+            launchAction = "healthLog:" + i.getStringExtra("openHealthLog")
+            i.removeExtra("openHealthLog")
         } else if (i?.getBooleanExtra("openAssistant", false) == true) {
             launchAction = if (i.getBooleanExtra("listen", false)) "assistantVoice" else "assistant"
             i.removeExtra("openAssistant")
@@ -227,6 +232,41 @@ class MainActivity : FlutterFragmentActivity() {
                 val a = call.arguments as Map<*, *>
                 result.success(Assistant.setTimer(ctx, (a["seconds"] as Number).toInt(), a["label"] as? String ?: ""))
             }
+            "getHealth" -> result.success(Store.health(ctx).toString())
+            "saveHealth" -> { Store.saveHealth(ctx, JSONObject(call.arguments as String)); Health.arm(ctx); result.success(null) }
+            "imagesToPdf" -> {
+                val a = call.arguments as Map<*, *>
+                val pages = (a["pages"] as List<*>).map { it as ByteArray }
+                Thread {
+                    val out = runCatching { Health.imagesToPdf(ctx, a["name"] as String, pages) }.getOrNull()
+                    main.post { result.success(out) }
+                }.start()
+            }
+            "writeReport" -> {
+                val a = call.arguments as Map<*, *>
+                result.success(Health.writeText(ctx, a["name"] as String, a["text"] as String))
+            }
+            "shareFile" -> {
+                // Only on the user's tap: opens Android's share sheet (WhatsApp, Gmail, Drive …) for the report.
+                val a = call.arguments as Map<*, *>
+                val f = java.io.File(a["path"] as String)
+                val uri = androidx.core.content.FileProvider.getUriForFile(this, "$packageName.files", f)
+                val send = Intent(Intent.ACTION_SEND).setType(a["mime"] as String).putExtra(Intent.EXTRA_STREAM, uri)
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                startActivity(Intent.createChooser(send, "Share report").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
+                result.success(null)
+            }
+            "saveFileAs" -> {
+                val a = call.arguments as Map<*, *>
+                val f = java.io.File(a["path"] as String)
+                pendingSave?.first?.success("cancelled")
+                pendingSave = result to f.absolutePath
+                @Suppress("DEPRECATION")
+                startActivityForResult(
+                    Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(a["mime"] as String).putExtra(Intent.EXTRA_TITLE, f.name),
+                    REQ_SAVE_FILE,
+                )
+            }
             "pinWidget" -> result.success(runCatching { DayMateWidget.requestPin(ctx) }.getOrDefault(false))
             "widgetCount" -> result.success(DayMateWidget.count(ctx))
             "takeLaunchAction" -> { result.success(launchAction); launchAction = null }
@@ -328,6 +368,15 @@ class MainActivity : FlutterFragmentActivity() {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         @Suppress("DEPRECATION")
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQ_SAVE_FILE) {
+            val (res, path) = pendingSave ?: return
+            pendingSave = null
+            val uri = data?.data
+            if (resultCode != RESULT_OK || uri == null) { res.success("cancelled"); return }
+            val ok = runCatching { contentResolver.openOutputStream(uri, "wt")!!.use { out -> java.io.File(path).inputStream().use { it.copyTo(out) } } }.isSuccess
+            res.success(if (ok) "saved" else "failed")
+            return
+        }
         if (requestCode == REQ_SPEECH) {
             val res = pendingSpeech ?: return
             pendingSpeech = null

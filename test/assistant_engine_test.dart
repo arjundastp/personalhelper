@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:remindly/assistant/assistant_state.dart';
+import 'package:remindly/health/health_state.dart';
 import 'package:remindly/sprint/notes_state.dart';
 import 'package:remindly/sprint/sprint_state.dart';
 import 'package:remindly/state.dart';
@@ -18,12 +19,14 @@ void main() {
   var aiStatus = 'unavailable';
   var aiReply = '';
   var nextId = 1;
+  var health = <String, dynamic>{};
 
   setUp(() {
     sprint = {'enabled': true, 'workdays': [1, 2, 3, 4, 5, 6], 'tasks': [], 'nextId': 100};
     notes = '[]';
     reminders = [];
     calls.clear();
+    health = {'enabled': true};
     aiStatus = 'unavailable';
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(const MethodChannel('remindly/native'), (call) async {
       switch (call.method) {
@@ -55,6 +58,11 @@ void main() {
           return '{}';
         case 'getTeam':
           return '{}';
+        case 'getHealth':
+          return jsonEncode(health);
+        case 'saveHealth':
+          health = jsonDecode(call.arguments as String) as Map<String, dynamic>;
+          return null;
         case 'aiStatus':
           return aiStatus;
         case 'aiGenerate':
@@ -76,6 +84,7 @@ void main() {
     await SprintState.instance.load();
     await NotesState.instance.load();
     await AppState.instance.refresh();
+    HealthState.instance.now = () => now;
     return a;
   }
 
@@ -144,5 +153,17 @@ void main() {
     final r = await a.handle('clean up everything');
     expect(calls.where((c) => c != 'ai'), isEmpty, reason: 'only the allowed commands can act');
     expect(r.text, isNot(contains('delete')));
+  });
+
+  test('blood pressure by voice: logged, answered, undone; odd readings refused', () async {
+    final a = await fresh();
+    final r = await a.handle('BP 128 over 84 pulse 72');
+    expect(r.done, 'Reading saved');
+    expect(r.text, contains('High · stage 1'));
+    expect(HealthState.instance.latest!.slot, 'morning');
+    expect((await a.handle("what's my blood pressure")).text, contains('128/84'));
+    await r.undo!();
+    expect(HealthState.instance.readings, isEmpty);
+    expect((await a.handle('bp 80 over 120')).text, isNot(contains('Logged')));
   });
 }

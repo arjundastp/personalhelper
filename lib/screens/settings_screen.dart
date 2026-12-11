@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../main.dart' show AppColors, confirmDeviceAuth;
 import '../models.dart';
+import '../health/health_screen.dart' show HealthSettingsScreen;
+import '../health/health_state.dart';
 import '../native.dart';
 import '../sprint/sprint_settings_screen.dart';
 import '../sprint/sprint_state.dart';
@@ -60,6 +62,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   final state = AppState.instance;
   final sprint = SprintState.instance;
   final team = TeamState.instance;
+  final health = HealthState.instance;
 
   Future<void> _toggleLock(bool on) async {
     if (on && !await confirmDeviceAuth()) {
@@ -72,7 +75,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
     await state.updateSettings({'appLock': on});
   }
 
-  int get _featuresOn => (state.remindersOn ? 1 : 0) + (sprint.enabled ? 1 : 0) + (team.enabled ? 1 : 0) + (state.assistantOn ? 1 : 0);
+  int get _featuresOn =>
+      (state.remindersOn ? 1 : 0) + (sprint.enabled ? 1 : 0) + (team.enabled ? 1 : 0) + (state.assistantOn ? 1 : 0) + (health.enabled ? 1 : 0);
 
   /// Turns a feature on or off. At least one feature stays on.
   Future<void> _setFeature(String key, bool on) async {
@@ -105,6 +109,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
         await state.setRemindersOn(on);
       case 'sprint':
         await sprint.setEnabled(on);
+      case 'health':
+        await health.setEnabled(on);
       case 'assistant':
         await state.updateSettings({'assistantOn': on});
       case 'team':
@@ -139,7 +145,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final theme = Theme.of(context);
     final grey = theme.colorScheme.onSurfaceVariant;
     return ListenableBuilder(
-      listenable: Listenable.merge([state, sprint, team]),
+      listenable: Listenable.merge([state, sprint, team, health]),
       builder: (context, _) {
         final p = state.permissions;
         final missing = _perms.where((x) => p[x.key] == false).toList();
@@ -192,6 +198,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 on: team.enabled,
                 onChanged: (v) => _setFeature('team', v),
                 onSettings: () => _push(context, const TeamSettingsScreen()),
+              ),
+              _FeatureCard(
+                icon: Icons.monitor_heart_outlined,
+                color: const Color(0xFFDC3C3D),
+                title: 'Health',
+                settingsLabel: 'Health settings',
+                about: 'Blood pressure and pulse, morning and night, with trend charts and a PDF report for your doctor.',
+                on: health.enabled,
+                onChanged: (v) => _setFeature('health', v),
+                onSettings: () => _push(context, const HealthSettingsScreen()),
               ),
               _FeatureCard(
                 icon: Icons.assistant_outlined,
@@ -274,6 +290,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     'sprint' => 'Daily Sprint',
                     'team' => 'Teams summary',
                     'assistant' => 'Assistant',
+                    'health' => 'Health',
                     'last' => 'The screen I used last',
                     _ => 'Home',
                   },
@@ -286,6 +303,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         if (state.remindersOn) ('reminders', 'Reminders'),
                         if (sprint.enabled) ('sprint', 'Daily Sprint'),
                         if (team.enabled) ('team', 'Teams summary'),
+                        if (health.enabled) ('health', 'Health'),
                         if (state.assistantOn) ('assistant', 'Assistant'),
                         ('last', 'The screen I used last'),
                       ],
@@ -365,7 +383,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               const SizedBox(height: 24),
               Center(
-                child: Text('DayMate 1.18', style: TextStyle(fontSize: 13, color: grey)),
+                child: Text('DayMate 1.19', style: TextStyle(fontSize: 13, color: grey)),
               ),
             ],
           ),

@@ -17,6 +17,10 @@ import 'package:remindly/screens/settings_screen.dart';
 import 'package:remindly/screens/sound_picker_screen.dart';
 import 'package:remindly/assistant/assistant_screen.dart';
 import 'package:remindly/assistant/assistant_state.dart';
+import 'package:remindly/health/bp.dart';
+import 'package:remindly/health/health_screen.dart';
+import 'package:remindly/health/health_state.dart';
+import 'package:remindly/health/report_screen.dart';
 import 'package:remindly/screens/shell.dart';
 import 'package:remindly/sprint/note_editor.dart';
 import 'package:remindly/sprint/notes_state.dart';
@@ -126,6 +130,28 @@ Map<String, dynamic> sprintJson({bool enabled = true}) {
 
 bool sprintOn = false;
 Map<String, dynamic> teamJson = {};
+bool healthOn = false;
+
+/// 30 days of morning and night readings: mornings a little higher, a few high days, two notes.
+Map<String, dynamic> healthJson() {
+  final rs = <Map<String, dynamic>>[];
+  var id = 1;
+  for (var d = 29; d >= 0; d--) {
+    final day = ago(d);
+    for (final night in [false, true]) {
+      if (d == 0 && night) continue; // tonight not logged yet
+      if (d == 12 && !night) continue; // a missed morning
+      final wobble = ((d * 37 + (night ? 11 : 0)) % 13) - 6;
+      final trend = (29 - d) * -0.25; // slowly improving
+      final sys = (night ? 124 : 134) + wobble + trend.round() + (d == 20 && !night ? 14 : 0);
+      final dia = (night ? 79 : 86) + (wobble / 2).round() + (trend / 2).round() + (d == 20 && !night ? 6 : 0);
+      final at = DateTime(day.year, day.month, day.day, night ? 21 : 7, night ? 40 : 15 + (d % 4) * 5);
+      rs.add({'id': id++, 'at': at.millisecondsSinceEpoch, 'sys': sys, 'dia': dia, 'pulse': 68 + ((d * 7) % 9) - (night ? 3 : 0),
+        'slot': night ? 'night' : 'morning', 'note': d == 20 && !night ? 'Before medicine, slept badly' : (d == 6 && night ? 'After walk' : '')});
+    }
+  }
+  return {'enabled': healthOn, 'morningOn': true, 'morningMin': 480, 'nightOn': true, 'nightMin': 1260, 'nextId': id, 'readings': rs};
+}
 
 List<Map<String, dynamic>> get sampleNotes => [
       {'id': 1, 'date': iso(now), 'title': 'Pulse release plan', 'text': 'Freeze on Wednesday 6 PM.\nAsk Ravi about the payment fix.', 'pages': 1, 'hasInk': true,
@@ -228,6 +254,7 @@ void mockNative({bool empty = false}) {
       'getSprint' => jsonEncode(sprintJson(enabled: sprintOn)),
       'saveSprint' => null,
       'getTeam' => jsonEncode(teamJson),
+      'getHealth' => jsonEncode(healthJson()),
       'saveTeam' => null,
       'takeLaunchAction' => null,
       'notesGet' => jsonEncode(sampleNotes),
@@ -358,6 +385,37 @@ void main() {
       ]);
       await shot(t, 'a2_assistant_chat', const AssistantScreen());
       a.messages.clear();
+    });
+    group('health', () {
+      setUp(() => healthOn = true);
+      tearDown(() => healthOn = false);
+      testWidgets('health tab', (t) => shot(t, 'b1_health', const HealthScreen()));
+      testWidgets('health tab dark', (t) => shot(t, 'b2_health_dark', const HealthScreen(), mode: ThemeMode.dark));
+      testWidgets('log reading', (t) async {
+        await shot(t, 'b3_log_reading', const HealthScreen());
+        await t.tap(find.text('Log reading'));
+        await t.pumpAndSettle();
+        await t.enterText(find.byType(TextField).at(0), '128');
+        await t.enterText(find.byType(TextField).at(1), '84');
+        await t.enterText(find.byType(TextField).at(2), '72');
+        await t.pumpAndSettle();
+        await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/b3_log_reading.png'));
+      });
+      testWidgets('report preview', (t) => shot(t, 'b4_report_preview', const BpReportScreen()));
+      testWidgets('report pages at A4', (t) async {
+        mockNative();
+        await t.runAsync(() => AppState.instance.init());
+        final h = HealthState.instance;
+        final s = BpStats.of(h.readings, DateTime.now().subtract(const Duration(days: 29)), DateTime.now());
+        final pages = bpReportPages(s, name: 'Arjun', now: DateTime.now());
+        t.view.physicalSize = const Size(595 * 2, 842 * 2);
+        t.view.devicePixelRatio = 2;
+        for (var i = 0; i < 2; i++) {
+          await t.pumpWidget(MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(Brightness.light, fontFamily: 'Roboto'), home: pages[i]));
+          await t.pumpAndSettle();
+          await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/b5_report_page${i + 1}.png'));
+        }
+      });
     });
     testWidgets('home dark, no name', (t) async {
       await shot(t, 'h2_home_dark', const Shell(), mode: ThemeMode.dark);
